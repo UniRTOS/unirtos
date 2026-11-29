@@ -104,6 +104,7 @@ include_directories(${EIGEN718_CSDK_COMMON}/project/ec7xx_0h00/ap/apps/at_comman
 include_directories(${EIGEN718_CSDK_COMMON}/project/ec7xx_0h00/ap/apps/bootloader/code/include)
 include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/dynamic_create)
 include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/system_source/plat_source/vfs)
+include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/system_source/plat_source/include)
 include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/dynamic_create)
 include_directories(${EIGEN718_CSDK_COMMON}/middleware/quectel/open_service/ql_service/bridge/inc)
 
