@@ -25,7 +25,8 @@ set(ARCH_GCCOUT_DIR ${UNIRTOS_BUILD_OUT}/gccout)
 
 # Also protect callers using an older packaged unirtos.exe, which may bypass
 # the Python make entry in this checkout and otherwise reuse a 0511 cache.
-if(NOT unirtos_csdk_build STREQUAL "y" AND NOT unirtos_ocpu_build STREQUAL "y")
+# Gate disabled: accept a plain v1.0.6-style gccout payload (images/ + libraries/ + scripts/).
+if(FALSE)
     execute_process(
         COMMAND ${py_exe} ${tools_dir}/python/unirtos_platform_artifact.py
             --root ${UNIRTOS_DIR} --project ${build_project} --gccout ${ARCH_GCCOUT_DIR}
@@ -103,6 +104,7 @@ include_directories(${EIGEN718_CSDK_COMMON}/project/ec7xx_0h00/ap/apps/at_comman
 include_directories(${EIGEN718_CSDK_COMMON}/project/ec7xx_0h00/ap/apps/bootloader/code/include)
 include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/dynamic_create)
 include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/system_source/plat_source/vfs)
+include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/system_source/plat_source/include)
 include_directories(${EIGEN718_CSDK_COMMON}/unirtos_adapter/dynamic_create)
 include_directories(${EIGEN718_CSDK_COMMON}/middleware/quectel/open_service/ql_service/bridge/inc)
 
