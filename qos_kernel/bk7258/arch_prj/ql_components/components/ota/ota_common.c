@@ -6,16 +6,44 @@
 #include "driver/flash.h"
 #include "common/bk_err.h"
 #include "bk_private/bk_ota_private.h"
+#include <soc/soc.h>   /* SOC_FLASH_REG_BASE: applies the S/NS address offset */
 
 #ifdef CONFIG_HTTP_AB_PARTITION
 #include "modules/ota.h"
 #include "driver/flash_partition.h"
 #endif
 
+/* Flash XIP remap register (bit0: 0=slot A/primary, 1=slot B/secondary), set by
+ * MCUboot BL2. Defined unconditionally so the secure-XIP OTA path can read the
+ * running slot without CONFIG_HTTP_AB_PARTITION.
+ *
+ * Use SOC_FLASH_REG_BASE (not a hardcoded 0x44030000) so the S/NS address
+ * offset is applied: on the Non-Secure AP (CONFIG_SPE=0) this resolves to the
+ * NS alias. */
+#define FLASH_BASE_ADDRESS                (SOC_FLASH_REG_BASE)
+#define FLASH_OFFSET_ENABLE               (0x19)
+
+/* HW XIP remap accessor (bit0: 0=A, 1=B), compiled unconditionally so the
+ * secure-XIP OTA backend can read the running slot. */
+static uint8 ota_get_flash_offset_enable_value(void)
+{
+	uint8 ret_val;
+
+	ret_val = (REG_READ((FLASH_BASE_ADDRESS + FLASH_OFFSET_ENABLE * 4)) & 0x1);
+	OTA_LOGI("ret_val  :0x%x\r\n", ret_val);
+
+	return ret_val;
+}
+
+#if CONFIG_SECURE_OTA_XIP || (CONFIG_HTTP_AB_PARTITION && CONFIG_OTA_POSITION_INDEPENDENT_AB)
+uint8 bk_ota_get_current_partition(void)
+{
+	return ota_get_flash_offset_enable_value();  /* 0x0: slot A, 0x1: slot B */
+}
+#endif
+
 #ifdef CONFIG_HTTP_AB_PARTITION
 #define OTA_DEBUG_TEST                    (0)
-#define FLASH_BASE_ADDRESS                (0x44030000)
-#define FLASH_OFFSET_ENABLE               (0x19)
 #define OTA_FINA_EXEC_FLAG_OFFSET         (0x0)
 #define OTA_TEMP_EXEC_FLAG_OFFSET         (0x4)
 #define OTA_CUSTM_CONF_FLAG_OFFSET        (0x8)
@@ -24,16 +52,6 @@
 
 part_flag update_part_flag;
 #if CONFIG_OTA_POSITION_INDEPENDENT_AB
-static uint8 ota_get_flash_offset_enable_value(void)
-{
-	uint8 ret_val;
-
-	ret_val = (REG_READ((FLASH_BASE_ADDRESS + FLASH_OFFSET_ENABLE*4)) & 0x1);
-	OTA_LOGI("ret_val  :0x%x\r\n",ret_val);
-
-	return ret_val;
-}
-
 void bk_ota_double_check_for_execution(void)
 {
 	uint8 ret;
@@ -52,26 +70,19 @@ void bk_ota_double_check_for_execution(void)
 }
 #endif
 
+#if !CONFIG_OTA_POSITION_INDEPENDENT_AB && !CONFIG_SECURE_OTA_XIP
 uint8 bk_ota_get_current_partition(void)
 {
-#if CONFIG_OTA_POSITION_INDEPENDENT_AB
-	uint8 ret_val;
-	
-	ret_val = ota_get_flash_offset_enable_value();
-
-	return ret_val;  //ret_val: 0x0 represents A 0x1 :represents B.
-#else
 	exec_flag ota_exec_flag = 5;
 	bk_logic_partition_t *bk_ptr = NULL;
 
-	bk_ptr = bk_flash_partition_get_info(BK_PARTITION_OTA_FINA_EXECUTIVE); 
-	OTA_LOGI("bk_ptr->partition_start_addr  :0x%x\r\n",bk_ptr->partition_start_addr);
-	bk_flash_read_bytes(bk_ptr->partition_start_addr ,(uint8_t *)&ota_exec_flag, sizeof(u8));
+	bk_ptr = bk_flash_partition_get_info(BK_PARTITION_OTA_FINA_EXECUTIVE);
+	OTA_LOGI("bk_ptr->partition_start_addr  :0x%x\r\n", bk_ptr->partition_start_addr);
+	bk_flash_read_bytes(bk_ptr->partition_start_addr, (uint8_t *)&ota_exec_flag, sizeof(u8));
 
-	return ota_exec_flag ;  // ota_exec_flag :0x0/0xFF represents A 0x1 :represents B 
-
-#endif
+	return ota_exec_flag;  /* 0x0/0xFF: A, 0x1: B */
 }
+#endif
 
 void ota_write_flash(bk_partition_t ota_partition_flag, u8 flag, u8 offset)
 {
@@ -462,7 +473,9 @@ int bk_ota_process_data(char*receive_data, uint32_t len, uint32_t received, uint
 {
 	if(s_ota_data_process != NULL)
 	{
-		s_ota_data_process(receive_data, len, received, total);
+		/* Propagate backend fail (e.g. flash write) so HTTP aborts instead of
+		 * reporting download success on a half-written image. */
+		return s_ota_data_process(receive_data, len, received, total);
 	}
 	return 0;
 }

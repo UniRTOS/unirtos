@@ -381,7 +381,6 @@ void bk_modem_power_on_modem(void)
 {
     /// Maybe usb slave such as modem will be powered on by usb host 
     /// please use this interface to power on modem, if modem can be independent powered control
-    BK_LOGI(NULL,"%s\n", __func__);
 }
 
 /**

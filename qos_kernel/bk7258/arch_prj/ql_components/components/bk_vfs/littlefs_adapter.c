@@ -325,7 +325,6 @@ static int _bk_lfs_statfs(struct bk_filesystem *fs, struct statfs *buf) {
 
 	lfs = (lfs_t *)fs->fs_data;
 	in_use = lfs_fs_size(lfs);
-	BK_LOGI(NULL,"[%s] in_use=%d\n", __func__, in_use);
 	if (in_use < 0)
 		return -1;
 

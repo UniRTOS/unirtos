@@ -369,13 +369,11 @@ tcp_close_shutdown(struct tcp_pcb *pcb, u8_t rst_on_unacked_data)
   LWIP_ASSERT("tcp_close_shutdown: invalid pcb", pcb != NULL);
 
   if (rst_on_unacked_data && ((pcb->state == ESTABLISHED) || (pcb->state == CLOSE_WAIT))) {
-    BK_LOGI(NULL, "refused_data=%p\n", pcb->refused_data);
-    BK_LOGI(NULL, "rcv_wnd=%d/%d\n", pcb->rcv_wnd, TCP_WND_MAX(pcb));
     if ((pcb->refused_data != NULL) || (pcb->rcv_wnd != TCP_WND_MAX(pcb))) {
       /* Not all data received by application, send RST to tell the remote
          side about this. */
       LWIP_ASSERT("pcb->flags & TF_RXCLOSED", pcb->flags & TF_RXCLOSED);
-      BK_LOGI(NULL, "send rst!!!\n");
+
       /* don't call tcp_abort here: we must not deallocate the pcb since
          that might not be expected when calling tcp_close */
       tcp_rst(pcb, pcb->snd_nxt, pcb->rcv_nxt, &pcb->local_ip, &pcb->remote_ip,
@@ -396,7 +394,6 @@ tcp_close_shutdown(struct tcp_pcb *pcb, u8_t rst_on_unacked_data)
 
   /* - states which free the pcb are handled here,
      - states which send FIN and change state are handled in tcp_close_shutdown_fin() */
-  BK_LOGI(NULL, "%s,state=%d\n", __func__, pcb->state);
   switch (pcb->state) {
     case CLOSED:
       /* Closing a pcb in the CLOSED state might seem erroneous,
@@ -432,7 +429,7 @@ tcp_close_shutdown_fin(struct tcp_pcb *pcb)
 {
   err_t err;
   LWIP_ASSERT("pcb != NULL", pcb != NULL);
-  BK_LOGI(NULL,"%s[%d],state=%d\n",__func__, __LINE__,pcb->state);
+
   switch (pcb->state) {
     case SYN_RCVD:
       err = tcp_send_fin(pcb);
@@ -1252,7 +1249,7 @@ tcp_slowtmr_start:
       LWIP_DEBUGF(TCP_DEBUG, ("tcp_slowtmr: max SYN retries reached\n"));
 #if defined(CONFIG_QCM_SOCKET_ADP_FUNC)
       // Modified by Quectel: add close event record
-      /* SYN_SENT çŠ¶æ€ä¸”é‡ä¼ æ¬¡æ•°è¾¾åˆ°æœ€å¤§å€¼(TCP_SYNMAXRTX) */
+      /* SYN_SENT ×´Ì¬ÇÒÖØ´«´ÎÊý´ïµ½×î´óÖµ(TCP_SYNMAXRTX) */
       TCP_CLOSE_RECORD(pcb, CLOSE_EVENT_SYN_TIMEOUT);
 #endif /* CONFIG_QCM_SOCKET_ADP_FUNC */
     } else if (pcb->nrtx >= TCP_MAXRTX) {
@@ -1260,7 +1257,7 @@ tcp_slowtmr_start:
       LWIP_DEBUGF(TCP_DEBUG, ("tcp_slowtmr: max DATA retries reached\n"));
 #if defined(CONFIG_QCM_SOCKET_ADP_FUNC)
       // Modified by Quectel: add close event record
-      /* å‘é€æ•°æ®åŒ…çš„é‡ä¼ æ¬¡æ•°è¾¾åˆ°æœ€å¤§å€¼(TCP_MAXRTX) */
+      /* ·¢ËÍÊý¾Ý°üµÄÖØ´«´ÎÊý´ïµ½×î´óÖµ(TCP_MAXRTX) */
       TCP_CLOSE_RECORD(pcb, CLOSE_EVENT_ACK_TIMEOUT);
 #endif /* CONFIG_QCM_SOCKET_ADP_FUNC */
     } else {
@@ -2219,11 +2216,11 @@ void tcp_sendack(struct tcp_pcb *pcb, tcp_sentack_fn sendack)
 // Modified by Quectel: add close event record
 
 /**
- * @brief å°† close_event_record å‡½æ•°æŒ‡é’ˆä¼ ç»™ pcb->close_event
+ * @brief ½« close_event_record º¯ÊýÖ¸Õë´«¸ø pcb->close_event
  */
 void tcp_close_event(struct tcp_pcb *pcb, tcp_close_event_fn event)
 {
-  //é€šè¿‡ TCP_CLOSE_RECORD æ‰§è¡Œå‡½æ•°æŒ‡é’ˆ pcb->close_event
+  //Í¨¹ý TCP_CLOSE_RECORD Ö´ÐÐº¯ÊýÖ¸Õë pcb->close_event
   pcb->close_event = event;
 }
 #endif /* CONFIG_QCM_SOCKET_ADP_FUNC */

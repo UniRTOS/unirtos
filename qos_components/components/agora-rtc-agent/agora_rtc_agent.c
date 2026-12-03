@@ -175,7 +175,7 @@ static int agora_chat_agent_request_data(uint8_t **data, uint32_t  *len, void *c
     mbedtls_base64_encode(auth_base64, base64_auth_len, &base64_auth_len, (const unsigned char *)auth_param, auth_len);
 
     request_len = 512+bot_data->data_len;
-    *data = qosa_malloc(300+bot_data->data_len);
+    *data = qosa_malloc(512+bot_data->data_len+1);
     BK_ASSERT(*data != NULL);
 
     if(bot_data->op_code == STATUS_AGENT || bot_data->op_code == LIST_ACTIVE_AGENT)
@@ -205,7 +205,7 @@ static int agora_chat_agent_request_data(uint8_t **data, uint32_t  *len, void *c
                 method, mg_url_uri(bot_data->session_url),(int) host.len, host.ptr, auth_base64);
 
     }
-    QLOGI("request:\n%s\n", (char *)(*data));
+
     qosa_free(auth_base64);
     if(bot_data->op_data != NULL){
         qosa_free(bot_data->op_data);
@@ -398,8 +398,7 @@ int  agora_rtc_chat_agent_create(agora_rtc_agent_config_t *option, agora_rtc_age
   // char *vad_cfg = NULL;
   char *turn_detection_cfg = QOSA_NULL;
   char *token = QOSA_NULL;
-    // const char *tts_api_key = "sk-ebbaba029ab34202a4b8444e48bb4f31";//"sk-a7dab90e04ef458fbfc7646137275bf7";
-   
+    
   struct agora_chat_agent_data  *bot_data = QOSA_NULL;
     
   if(agora_cred.app_cert != QOSA_NULL && qosa_strlen(agora_cred.app_cert) > 0)

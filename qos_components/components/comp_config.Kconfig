@@ -53,6 +53,13 @@ config QCM_MQTT_TASK_STACK_SIZE
     help
       Set the stack size for the MQTT business layer task.
 
+# // FIREWALL business layer task stack size
+config QCM_FIREWALL_TASK_STACK_SIZE
+    int "Stack size for FIREWALL business layer task"
+    default 4096
+    help
+      Set the stack size for the FIREWALL business layer task.
+
 # // NTP TASK stack size
 config QCM_NTP_TASK_SIZE
     int "Stack size for NTP task"
@@ -107,5 +114,144 @@ config QCM_URC_RI_TASK_STACK_SIZE
     help
       Set the stack size for the URC RI task.
 
+if AUDIO_ENGINE
+
+config AE_AUDIO_ADC_SAMP_RATE
+    int "Audio engine ADC (mic) sample rate"
+    default 16000
+
+config AE_AUDIO_DAC_SAMP_RATE
+    int "Audio engine DAC (speaker) sample rate"
+    default 16000
+
+choice AE_AUDIO_ENCODER
+    prompt "Audio engine encoder type"
+    default AE_AUDIO_ENCODER_G722
+    config AE_AUDIO_ENCODER_G722
+        bool "G722"
+    config AE_AUDIO_ENCODER_G711A
+        bool "G711A"
+    config AE_AUDIO_ENCODER_G711U
+        bool "G711U"
+    config AE_AUDIO_ENCODER_OPUS
+        bool "OPUS"
+    config AE_AUDIO_ENCODER_PCM
+        bool "PCM"
+endchoice
+
+config AE_AUDIO_ENCODER_TYPE
+    string
+    default "G722" if AE_AUDIO_ENCODER_G722
+    default "G711A" if AE_AUDIO_ENCODER_G711A
+    default "G711U" if AE_AUDIO_ENCODER_G711U
+    default "OPUS" if AE_AUDIO_ENCODER_OPUS
+    default "PCM" if AE_AUDIO_ENCODER_PCM
+    default "G722"
+
+choice AE_AUDIO_DECODER
+    prompt "Audio engine decoder type"
+    default AE_AUDIO_DECODER_G722
+    config AE_AUDIO_DECODER_G722
+        bool "G722"
+    config AE_AUDIO_DECODER_G711A
+        bool "G711A"
+    config AE_AUDIO_DECODER_G711U
+        bool "G711U"
+    config AE_AUDIO_DECODER_OPUS
+        bool "OPUS"
+    config AE_AUDIO_DECODER_PCM
+        bool "PCM"
+endchoice
+
+config AE_AUDIO_DECODER_TYPE
+    string
+    default "G722" if AE_AUDIO_DECODER_G722
+    default "G711A" if AE_AUDIO_DECODER_G711A
+    default "G711U" if AE_AUDIO_DECODER_G711U
+    default "OPUS" if AE_AUDIO_DECODER_OPUS
+    default "PCM" if AE_AUDIO_DECODER_PCM
+    default "G722"
+
+config AE_ENABLE_PA_CNTRL
+    bool "Audio engine enable PA control"
+    default y
+
+# PA parameters are only shown when PA control is enabled, but always keep a
+# value so the generated C macros exist regardless of AE_ENABLE_PA_CNTRL.
+config AE_PA_CNTRL_GPIO
+    int "PA control GPIO" if AE_ENABLE_PA_CNTRL
+    default 50
+    range 0 100
+
+config AE_PA_ON_LEVEL
+    int "PA on level" if AE_ENABLE_PA_CNTRL
+    default 1
+    range 0 1
+
+config AE_PA_ON_DELAY
+    int "PA on delay in ms" if AE_ENABLE_PA_CNTRL
+    default 10
+
+config AE_PA_OFF_DELAY
+    int "PA off delay in ms" if AE_ENABLE_PA_CNTRL
+    default 30
+
+config AE_DEFAULT_DIG_GAIN
+    hex "Audio DAC digital gain"
+    default 0x16
+
+config AE_DEFAULT_ANA_GAIN
+    hex "Audio DAC analog gain"
+    default 0xA
+
+endif # AUDIO_ENGINE
+
+if VIDEO_ENGINE
+
+choice VIDEO_ENGINE_USE_CAMERA_TYPE
+	prompt "Select video engine use camera type"
+	default VIDEO_ENGINE_USE_DVP_CAMERA
+
+	config VIDEO_ENGINE_USE_DVP_CAMERA
+    	bool "Select DVP camera"
+	    help
+			Select DVP camera
+
+	config VIDEO_ENGINE_USE_UVC_CAMERA
+		bool "Select UVC camera"
+		help
+			Select UVC camera
+endchoice
+
+choice VIDEO_ENGINE_IMAGE_FORMAT
+	prompt "Select video engine image format"
+	default VIDEO_ENGINE_JPEG_FORMAT
+
+	config VIDEO_ENGINE_JPEG_FORMAT
+		bool "Select JPEG image format"
+		help
+			Select JPEG image format
+
+	config VIDEO_ENGINE_H264_FORMAT
+		bool "Select H264 image format"
+		help
+			Select H264 image format
+endchoice
+
+config VIDEO_ENGINE_RESOLUTION_WIDTH
+int "Default size of the width"
+range 1 2000
+default 1280
+help
+	Set the size of the resolution width, The recommended value is 1280 .
+
+config VIDEO_ENGINE_RESOLUTION_HEIGHT
+int "Default size of the height"
+range 1 2000
+default 720
+help
+	Set the size of the resolution height, The recommended value is 720 .
+
+endif # VIDEO_ENGINE
 
 endmenu

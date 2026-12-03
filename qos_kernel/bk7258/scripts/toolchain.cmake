@@ -265,6 +265,8 @@ armino_build_process(${ARMINO_SOC}
 armino_build_get_property(ARMINO_SDKCONFIG_CMAKE SDKCONFIG_CMAKE)
 include("${ARMINO_SDKCONFIG_CMAKE}")
 
+armino_build_set_property(COMPILE_OPTIONS "-I${CMAKE_BINARY_DIR}/include" APPEND)
+armino_build_set_property(COMPILE_OPTIONS "-includeqcm_proj_config.h" APPEND)
 
 add_executable(app
     "${UNIRTOS_BK7258}/main/unirtos_main.c"

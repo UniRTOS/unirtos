@@ -1002,7 +1002,7 @@ err_t
 tcp_send_fin(struct tcp_pcb *pcb)
 {
   LWIP_ASSERT("tcp_send_fin: invalid pcb", pcb != NULL);
-  BK_LOGI(NULL,"%s[%d]\n",__func__, __LINE__);
+
   /* first, try to add the fin to the last unsent segment */
   if (pcb->unsent != NULL) {
     struct tcp_seg *last_unsent;
@@ -1012,13 +1012,11 @@ tcp_send_fin(struct tcp_pcb *pcb)
     if ((TCPH_FLAGS(last_unsent->tcphdr) & (TCP_SYN | TCP_FIN | TCP_RST)) == 0) {
       /* no SYN/FIN/RST flag in the header, we can add the FIN flag */
       TCPH_SET_FLAG(last_unsent->tcphdr, TCP_FIN);
-      BK_LOGI(NULL,"%s[%d]\n",__func__, __LINE__);
       tcp_set_flags(pcb, TF_FIN);
       return ERR_OK;
     }
   }
   /* no data, no length, flags, copy=1, no optdata */
-  BK_LOGI(NULL,"%s[%d]\n",__func__, __LINE__);
   return tcp_enqueue_flags(pcb, TCP_FIN);
 }
 

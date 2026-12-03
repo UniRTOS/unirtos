@@ -131,7 +131,6 @@ static bk_err_t bk_modem_uart_rx_send_msg(int type, uint32_t arg, uint32_t len, 
 static void bk_modem_uart_rx_isr_callback(uart_id_t id, void *param)
 {
     /* Send different messages according to communication protocol type */
-    BK_LOGI(NULL,"%s,id=%d\n", __func__, id);
     if (bk_modem_env.comm_proto == UART_NIC_MODE)
     {
         bk_modem_uart_rx_send_msg(MSG_MODEM_UART_NIC_RX,0,0,0);
@@ -353,7 +352,6 @@ static void bk_modem_uart_tx_thread_main(void *args)
 
         if (ret ==  kNoErr)
         {
-            BK_LOGI(NULL, "%s,type=%d\n", __func__, msg.type);
             switch (msg.type)
             {
                 case MSG_MODEM_UART_TX:
@@ -405,8 +403,6 @@ bk_err_t bk_modem_uart_tx_send_msg(int type, uint32_t arg, uint32_t len, void *p
         BK_MODEM_LOGI("%s: queue is null!", __func__);
         return BK_FAIL;
     }
-    
-    BK_LOGI(NULL,"%s,tx_type:%d\n", __func__, type);
 
     msg.type = type;
     msg.arg = (uint32_t)arg;
@@ -645,7 +641,6 @@ fail:
  */
 void bk_modem_uart_data_send(uint32_t data_length, uint8_t *data, enum bk_modem_uart_trx_mode_e uart_trx_mode)
 {
-    BK_LOGI(NULL,"%s, tx_mode=%d\n",__func__, uart_trx_mode);
     if (bk_modem_env.comm_proto == PPP_MODE)
     {
         bk_modem_uart_tx_send_msg(MSG_MODEM_UART_TX,uart_trx_mode,data_length,data);

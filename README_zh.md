@@ -79,6 +79,8 @@ unirtos-cli build
 unirtos-cli clean
 ```
 
+Windows 下 BK7258 构建会临时映射空闲盘符。增量构建在映射成功后按实际虚拟路径检查 CMake 缓存；若盘符变化或缓存来自实体路径，会自动清理不兼容的构建目录，路径一致时保留缓存。
+
 ### 产物说明
 - 构建产物位于项目目录下的 `qos_build/release/<version>/`
 - 其中 `<version>` 取值规则：优先使用 `unirtos-cli build -v/--version` 指定的名称；未指定时使用 `env_config.json` 中的 `build.version`；若仍未配置，则使用应用根目录名称（即 `env_config.json` 所在文件夹名称）。

@@ -85,7 +85,6 @@ static u8_t flags;
 static u8_t recv_flags;
 static struct pbuf *recv_data;
 
-
 struct tcp_pcb *tcp_input_pcb;
 
 /* Forward declarations. */
@@ -548,7 +547,6 @@ tcp_input(struct pbuf *p, struct netif *inp)
               pcb->rcv_wnd++;
             }
             TCP_EVENT_CLOSED(pcb, err);
-            BK_LOGI(NULL, "%s err=%d\n", __func__, err);
             if (err == ERR_ABRT) {
               goto aborted;
             }
@@ -586,7 +584,6 @@ aborted:
     if (!(TCPH_FLAGS(tcphdr) & TCP_RST)) {
       TCP_STATS_INC(tcp.proterr);
       TCP_STATS_INC(tcp.drop);
-      BK_LOGI(NULL, "%s send rst!\n",__func__);
       tcp_rst(NULL, ackno, seqno + tcplen, ip_current_dest_addr(),
               ip_current_src_addr(), tcphdr->dest, tcphdr->src);
     }

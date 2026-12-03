@@ -231,7 +231,6 @@ bk_err_t bk_modem_at_cmd_send(const char *cmd, uint8_t max_retry, uint32_t timeo
 
 		if (BK_OK == ret)
 		{
-			// BK_MODEM_LOGI("resp:%s\r\n",g_modem_at_rsp_buf);
 			if (BK_OK == bk_modem_at_rsp_analysis(at_cmd_buf,g_modem_at_rsp_buf))
 			{
 				ret_value = BK_OK;

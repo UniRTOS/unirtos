@@ -71,9 +71,9 @@ def print_make_usage():
     print("  unirtos.exe make --project <project> --version <version> [--type all|app] [--operation new|r] [--jobs N]")
     print("")
     print("Notes:")
-    print("  default type is all; default operation is new")
-    print("  app path is verified in the current environment")
-    print("  all path is implemented but not validated in the current environment")
+    print("  default type is app; default operation is r")
+    print("  A04 EC718 platform and application compilation await user validation")
+    print("  EC718 all builds must run in the separate complete producer, not this lightweight SDK")
     print("")
     print("Examples:")
     print("  unirtos.exe make EC800ZCN_LA EC800ZCNLA0E423_BETA000034")
@@ -414,6 +414,12 @@ def handle_make(args):
 
     source_root = sdk_root()
     arch = resolve_build_arch(source_root, config.project)
+    if arch == "eigen_718" and config.build_type != "app":
+        raise BuildError(
+            "This is the A04 EC718 lightweight SDK. Run the complete private producer first; "
+            "see A04_BUILD_GUIDE.md. Platform production sources are intentionally absent here.",
+            EXIT_PREREQUISITE_ERROR,
+        )
     info(f"resolved build arch: {arch}")
     output_root = resolve_output_root()
     external_app_mode = bool(os.environ.get("UNIRTOS_EXTERNAL_APP_DIR", "").strip())
@@ -434,7 +440,7 @@ def handle_make(args):
     if config.build_type == "all":
         info("warning: all path is implemented but not validated in the current environment")
     else:
-        info("using verified app build path")
+        info("using app-only build path (A04 compilation awaits user validation)")
 
     # new does a clean build; r keeps the build tree when the cache is still reusable.
     if config.operation == "new":
@@ -463,6 +469,8 @@ def handle_make(args):
         try:
             virtual_root = Path(drive + "\\")
             virtual_output_root = virtual_root if output_root == source_root else output_root
+            if config.operation != "new":
+                ensure_compatible_build_cache(virtual_root, virtual_output_root)
             env["UNIRTOS_OUTPUT_ROOT"] = str(virtual_output_root)
             info(f"building from virtual drive {drive} ({source_root})")
             run_cmake_and_ninja(virtual_root, virtual_output_root, env, toolchain_root, python_exe)

@@ -9,7 +9,7 @@
 #define BK_MODEM_UART_READ_BUFF_SIZE   2048
 
 /// ec begin
-#define MASTER_MRDY_GPIO           4//gpio 4
+#define MASTER_MRDY_GPIO           4 //gpio 4
 #define MASTER_SRDY_GPIO            5//gpio 5
 #define UART_NIC_HD_SIZE           sizeof(UART_NIC_HD_T)
 #define UART_NIC_SLEEP_TIMER     15000  //15s

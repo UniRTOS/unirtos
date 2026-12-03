@@ -11,6 +11,10 @@
 #include <lwip/dhcp.h>
 #include "lwip/prot/dhcp.h"
 #include "lwip/apps/mdns.h"
+#if defined(CONFIG_IPV6) && defined(CONFIG_RIO)
+#include "ip6_route_hook/ip6_route_table.h"
+#include "lwip/priv/nd6_priv.h"
+#endif
 
 #include <lwip/sockets.h>
 #include "wlanif.h"
@@ -229,10 +233,7 @@ extern err_t lwip_netif_uap_init(struct netif *netif);
 extern int net_get_if_ip_addr(uint32_t *ip, void *intrfc_handle);
 extern int net_get_if_ip_mask(uint32_t *nm, void *intrfc_handle);
 extern int net_configure_address(struct ipv4_config *addr, void *intrfc_handle);
-extern int dhcp_server_start(void *intrfc_handle);
-extern void dhcp_server_stop(void);
-extern void dhcp_server_stop_iface(void *intrfc_handle);
-extern void net_configure_dns(struct iface *, struct wlan_ip_config *ip);
+extern void net_configure_dns(struct iface *, struct ipv4_config *ip);
 bk_err_t bk_wifi_get_ip_status(IPStatusTypedef *outNetpara, WiFi_Interface inInterface);
 #if CONFIG_NET_PAN
 int net_pan_add_netif(uint8_t *mac);
@@ -408,12 +409,8 @@ static void wm_netif_status_static_callback(struct netif *n)
 {
 	if (n->flags & NETIF_FLAG_UP) {
 		if (n == &g_mlan.netif) {
-#if CONFIG_WIFI_VNET_CONTROLLER
-			LWIP_LOGD("using static ip...\n");
 			LWIP_LOGD("ip_addr: "BK_IP4_FORMAT" \r\n", BK_IP4_STR(ip_addr_get_ip4_u32(&n->ip_addr)));
-#else
-			LWIP_LOGD("using static ip...\n");
-			LWIP_LOGD("ip_addr: "BK_IP4_FORMAT" \r\n", BK_IP4_STR(ip_addr_get_ip4_u32(&n->ip_addr)));
+#if !CONFIG_WIFI_VNET_CONTROLLER
 			//wifi_netif_notify_sta_got_ip();
 #endif
 
@@ -953,7 +950,6 @@ void uap_ip_down(void)
 
 		netifapi_netif_set_down(&g_uap.netif);
 		netif_set_status_callback(&g_uap.netif, NULL);
-		dhcp_server_stop();
 	}
 }
 
@@ -963,11 +959,6 @@ void uap_ip_start(void)
 		/* VIF may have been recreated on CP (channel change / restart with P2P GO). */
 		netifapi_netif_set_down(&g_uap.netif);
 		netif_set_status_callback(&g_uap.netif, NULL);
-#if CONFIG_P2P
-		dhcp_server_stop_iface(net_get_uap_handle());
-#else
-		dhcp_server_stop();
-#endif
 		uap_ip_start_flag = false;
 	}
 
@@ -1016,7 +1007,6 @@ void p2p_go_ip_down(void)
 
 		netifapi_netif_set_down(&g_p2p_go.netif);
 		netif_set_status_callback(&g_p2p_go.netif, NULL);
-		dhcp_server_stop_iface(net_get_p2p_go_handle());
 	}
 }
 
@@ -1361,18 +1351,18 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 		if (if_handle == &g_mlan) {
 			netif_set_status_callback(&if_handle->netif, wm_netif_status_static_callback);
 			netifapi_netif_set_up(&if_handle->netif);
-			net_configure_dns(if_handle, (struct wlan_ip_config *)addr);
+			net_configure_dns(if_handle, addr);
 #ifdef CONFIG_ETH
 		} else if (if_handle == &g_eth) {
 			netif_set_status_callback(&if_handle->netif, wm_netif_status_static_callback);
 			netifapi_netif_set_up(&if_handle->netif);
-			net_configure_dns(if_handle, (struct wlan_ip_config *)addr);
+			net_configure_dns(if_handle, addr);
 #endif
 #if CONFIG_BK_MODEM
 		} else if (if_handle == &g_modem) {
 			netif_set_status_callback(&if_handle->netif, wm_netif_status_static_callback);
 			netifapi_netif_set_up(&if_handle->netif);
-			net_configure_dns(if_handle, (struct wlan_ip_config *)addr);
+			net_configure_dns(if_handle, addr);
 #endif
 #if CONFIG_BRIDGE
 		} else if (if_handle == &g_br) {
@@ -1382,7 +1372,7 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 		} else if (if_handle == &g_p2p_gc) {
 			netif_set_status_callback(&if_handle->netif, wm_netif_status_static_callback);
 			netifapi_netif_set_up(&if_handle->netif);
-			net_configure_dns(if_handle, (struct wlan_ip_config *)addr);
+			net_configure_dns(if_handle, addr);
 #endif
 		} else {
 			/*AP never configure DNS server address!!!*/
@@ -1438,17 +1428,11 @@ int net_configure_address(struct ipv4_config *addr, void *intrfc_handle)
 		/* P2P GC DHCP client only; do not start a DHCP server or change default. */
 		up_iface = 0;
 	} else if (if_handle == &g_p2p_go) {
-#if CONFIG_WIFI_VNET_CONTROLLER
-		/* VNET: CP serves GO client DHCP on g_p2p_go; host mirrors static IP. */
+		/* DHCP for GO clients is served by CP; host only mirrors the IP. */
 		up_iface = 0;
-#else
-		dhcp_server_start(net_get_p2p_go_handle());
-		up_iface = 0;
-#endif
 #endif
 	} else if (if_handle == &g_uap) {
-		/* softap IP up, start dhcp server */
-		dhcp_server_start(net_get_uap_handle());
+		/* SoftAP IP up; DHCP for clients is served by CP. */
 		ap_set_default_netif();
 		up_iface = 0;
 	} else {
@@ -1562,7 +1546,11 @@ int net_configure_ipv6_address(struct ipv6_config *ipv6_addrs, int addr_count, v
 
 	if (!netif_is_up(&if_handle->netif)) {
 		LWIP_LOGD("netif is down, setting it up for IPv6\n");
-		return BK_FAIL;
+		netifapi_netif_set_up(&if_handle->netif);
+	}
+	if (if_handle == &g_mlan) {
+		netifapi_netif_set_link_up(&if_handle->netif);
+		netifapi_netif_set_default(&if_handle->netif);
 	}
 
 	/* Clear all global addresses (index 1+) before adding new ones
@@ -1625,6 +1613,93 @@ int net_configure_ipv6_address(struct ipv6_config *ipv6_addrs, int addr_count, v
 
 	return 0;
 }
+
+int net_configure_ipv6_gateway(const uint8_t gateway[16], const uint8_t gateway_mac[6],
+	uint32_t lifetime, void *intrfc_handle)
+{
+#if defined(CONFIG_RIO)
+struct iface *if_handle = (struct iface *)intrfc_handle;
+ip6_addr_t gw;
+bk_route_entry_t route;
+int i;
+int neighbor_idx = -1;
+int empty_idx = -1;
+
+if (!if_handle || !gateway || !gateway_mac)
+return -1;
+
+os_memset(&gw, 0, sizeof(gw));
+os_memcpy(gw.addr, gateway, 16);
+ip6_addr_assign_zone(&gw, IP6_UNICAST, &if_handle->netif);
+
+os_memset(&route, 0, sizeof(route));
+route.netif = &if_handle->netif;
+route.gateway = gw;
+route.prefix_length = 0;
+route.preference = 0;
+route.lifetime_seconds = lifetime ? lifetime : UINT32_MAX;
+
+LOCK_TCPIP_CORE();
+if (!bk_route_table_add_route_entry(&route)) {
+UNLOCK_TCPIP_CORE();
+LWIP_LOGE("failed to add IPv6 default route via %s\n", ip6addr_ntoa(&gw));
+return -1;
+}
+
+for (i = 0; i < LWIP_ND6_NUM_NEIGHBORS; i++) {
+if (ip6_addr_cmp(&neighbor_cache[i].next_hop_address, &gw)) {
+neighbor_idx = i;
+break;
+}
+if (empty_idx < 0 && neighbor_cache[i].state == ND6_NO_ENTRY)
+empty_idx = i;
+}
+
+if (neighbor_idx < 0)
+neighbor_idx = empty_idx;
+
+if (neighbor_idx < 0) {
+UNLOCK_TCPIP_CORE();
+LWIP_LOGE("no IPv6 neighbor cache slot for gateway %s\n", ip6addr_ntoa(&gw));
+return -1;
+}
+
+ip6_addr_set(&neighbor_cache[neighbor_idx].next_hop_address, &gw);
+neighbor_cache[neighbor_idx].netif = &if_handle->netif;
+os_memcpy(neighbor_cache[neighbor_idx].lladdr, gateway_mac, if_handle->netif.hwaddr_len);
+neighbor_cache[neighbor_idx].state = ND6_REACHABLE;
+neighbor_cache[neighbor_idx].isrouter = 1;
+neighbor_cache[neighbor_idx].counter.reachable_time = reachable_time;
+UNLOCK_TCPIP_CORE();
+
+LWIP_LOGD("IPv6 default gateway configured: %s\n", ip6addr_ntoa(&gw));
+return 0;
+#else
+LWIP_LOGW("CONFIG_RIO disabled, skip IPv6 gateway configuration\n");
+return -1;
+#endif
+}
+
+void net_clear_ipv6_gateway(void *intrfc_handle)
+{
+#if defined(CONFIG_RIO)
+struct iface *if_handle = (struct iface *)intrfc_handle;
+int i;
+
+if (!if_handle)
+return;
+
+LOCK_TCPIP_CORE();
+bk_route_table_remove_netif_routes(&if_handle->netif);
+for (i = 0; i < LWIP_ND6_NUM_NEIGHBORS; i++) {
+if (neighbor_cache[i].netif == &if_handle->netif && neighbor_cache[i].isrouter) {
+os_memset(&neighbor_cache[i], 0, sizeof(neighbor_cache[i]));
+}
+}
+UNLOCK_TCPIP_CORE();
+#endif
+}
+
 #endif /* CONFIG_IPV6 */
 
 int net_get_if_ip_addr(uint32_t *ip, void *intrfc_handle)
@@ -1652,22 +1727,21 @@ int net_get_if_ip_mask(uint32_t *nm, void *intrfc_handle)
 	return 0;
 }
 
-void net_configure_dns(struct iface *if_handle, struct wlan_ip_config *ip)
+void net_configure_dns(struct iface *if_handle, struct ipv4_config *ip)
 {
 	ip_addr_t tmp;
 
-	if (ip->ipv4.addr_type == ADDR_TYPE_STATIC) {
+	(void)if_handle;
 
-		if (ip->ipv4.dns1 == 0)
-			ip->ipv4.dns1 = ip->ipv4.gw;
-		if (ip->ipv4.dns2 == 0)
-			ip->ipv4.dns2 = ip->ipv4.dns1;
+	if (ip->dns1 == 0)
+		ip->dns1 = ip->gw;
+	if (ip->dns2 == 0)
+		ip->dns2 = ip->dns1;
 
-		ip_addr_set_ip4_u32(&tmp, ip->ipv4.dns1);
-		dns_setserver(0, &tmp);
-		ip_addr_set_ip4_u32(&tmp, ip->ipv4.dns2);
-		dns_setserver(1, &tmp);
-	}
+	ip_addr_set_ip4_u32(&tmp, ip->dns1);
+	dns_setserver(0, &tmp);
+	ip_addr_set_ip4_u32(&tmp, ip->dns2);
+	dns_setserver(1, &tmp);
 
 	/* DNS MAX Retries should be configured in lwip/dns.c to 3/4 */
 	/* DNS Cache size of about 4 is sufficient */

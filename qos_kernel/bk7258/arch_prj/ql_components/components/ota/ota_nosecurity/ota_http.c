@@ -1,6 +1,7 @@
 #include "sdkconfig.h"
 #include <string.h>
 #include "cli.h"
+#include <components/log.h>
 #include <components/system.h>
 #include "driver/flash.h"
 #include "modules/ota.h"
@@ -91,6 +92,10 @@ int bk_http_ota_download(const char *uri)
 	httpclient.header = "Accept: text/xml,text/html,\r\n";
 	httpclient_data.response_buf = http_content;
 	httpclient_data.response_content_len = HTTP_RESP_CONTENT_LEN;
+
+	/* Disable STA power-save during download; PS sleep drops MAC timer IRQs and
+	 * stalls the transfer. Restored right after, before any branch. */
+	bk_wifi_sta_pm_disable();
 	ret = httpclient_common(&httpclient,
 							uri,
 							80,/*port*/
@@ -98,6 +103,7 @@ int bk_http_ota_download(const char *uri)
 							HTTPCLIENT_GET,
 							300000,
 							&httpclient_data);
+	bk_wifi_sta_pm_enable();
 
 
 	ota_flag = 0;
@@ -153,10 +159,8 @@ int bk_http_ota_download(const char *uri)
 		OTA_LOGI("ota_success.\r\n");
 		bk_reboot();
 #else
-		OTA_LOGI("ota_success.\r\n");
-		ota_do_deinit_operation();
-		ota_input_event_handler(EVT_OTA_SUCCESS);
-		bk_reboot();
+		OTA_LOGI("download complete, finalizing\r\n");
+		bk_ota_finish_and_reboot();
 #endif /*CONFIG_HTTP_AB_PARTITION*/
 	}
 	return ret;

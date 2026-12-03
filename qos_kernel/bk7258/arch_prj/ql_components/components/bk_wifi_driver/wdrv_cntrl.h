@@ -63,6 +63,35 @@ typedef struct _wdrv_cmd_cfm
     beken_semaphore_t sema;
 }wdrv_cmd_cfm;
 
+/* Coherent confirm descriptor for a sync host command.
+ *
+ * wdrv_cmd_cfm and the caller's result buffer are stack locals. Under AP SMP
+ * with cacheable PSRAM task stacks the wdrv RX task publishes the confirm (list
+ * node, semaphore handle, length, payload) from one core while the blocked
+ * caller reads it on the other, and the two D-caches are not coherent, so the
+ * caller can observe a stale handle, length or result.
+ *
+ * This descriptor is allocated from the non-cacheable heap, i.e. the same
+ * coherent domain as wdrv_host_env.cfm_pending_list, and the payload is staged
+ * in it so that the copy into the caller's buffer happens on the caller's own
+ * core. 'list' MUST stay first so a co_list node pointer casts to this type.
+ *
+ * The staging area covers the largest confirm the command transport can carry
+ * (MAX_CMD_BUF_PAYLOAD, derived from MAX_CMD_BUF_LENGTH = 800) and is only
+ * allocated when the caller asked for a result. */
+#define WDRV_CFM_STAGING_SIZE   768
+
+typedef struct _wdrv_cfm_desc
+{
+    struct co_list_hdr list;
+    uint16_t cfm_id;
+    uint16_t cfm_sn;
+    uint16_t cfm_len;
+    uint16_t buf_size;
+    beken_semaphore_t sema;
+    uint8_t  staging[];
+}wdrv_cfm_desc_t;
+
 /*CMD header from AP to CP */
 typedef struct _wdrv_cmd_hdr
 {
@@ -104,14 +133,23 @@ struct wdrv_connect_ind
 };
 
 #define MAX_IPV6_ADDRESSES_IN_MSG 3
+#define MAX_IPV6_DNS_SERVERS_IN_MSG 2
+#define IPV6_GATEWAY_MAC_LEN 6
 struct wdrv_ipv6_ind
 {
     uint8_t addr_count;
+    uint8_t dns_count;
+    uint8_t gw_valid;
+    uint8_t reserved;
     struct {
         uint8_t address[16];  // (128 bits = 16 bytes)
         uint8_t addr_state;
         uint8_t addr_type;
     } ipv6_addr[MAX_IPV6_ADDRESSES_IN_MSG];
+    uint8_t dns_addr[MAX_IPV6_DNS_SERVERS_IN_MSG][16];
+    uint8_t gateway[16];
+    uint8_t gateway_mac[IPV6_GATEWAY_MAC_LEN];
+    uint32_t gateway_lifetime;
 };
 
 struct wdrv_mac_addr_cfm
@@ -289,7 +327,6 @@ enum BK_EVENT_TYPE
 {
     BK_EVT_IPV4_IND             = 0x1,
     BK_EVT_IPV6_IND             = 0x2,
-    BK_EVT_DISCONNECT_IND       = 0x3,
     BK_EVT_START_AP_IND         = 0x4,
     BK_EVT_ASSOC_AP_IND         = 0x5,
     BK_EVT_DISASSOC_AP_IND      = 0x6,
@@ -305,6 +342,8 @@ enum BK_EVENT_TYPE
     BK_EVT_P2P_GC_START_IND     = 0x10,
     BK_EVT_P2P_GC_STOP_IND      = 0x11,
     BK_EVT_WIFI_EVENT_IND       = 0x12,
+    BK_EVT_DHCP_TIMEOUT_IND     = 0x13,
+
     // BLE event
     // BK_EVT_BLE_XX            = 0x101
 
@@ -424,12 +463,6 @@ uint32_t wdrv_param_deinit(void);
 int bk_platform_get_wlan_status(void);
 extern void wdrv_rx_handle_event(wdrv_rx_msg *msg);
 extern void wdrv_rx_handle_cmd_confirm(wdrv_rx_msg *msg);
-void wdrv_notify_sta_connected(void);
-#if CONFIG_WIFI_VNET_CONTROLLER
-void wdrv_notify_sta_got_ipv4(void);
-void wdrv_reset_sta_ipv4_notified(void);
-bool wdrv_sta_ipv4_already_notified(void);
-#endif
 #if CONFIG_P2P
 void wdrv_notify_gc_got_ipv4(void);
 void wdrv_notify_gc_got_ip(void);
@@ -438,7 +471,6 @@ void wdrv_p2p_role_clear(void);
 void wdrv_notify_sta_got_ip(void);
 void bk_rx_handle_customer_event(void *data, uint16_t len);
 int bk_wdrv_send_customer_data(uint8_t *data, uint16_t len);
-void wdrv_notify_sta_disconnected(void *data, uint16_t len);
 void wdrv_notify_sap_sta_connected(void);
 void wdrv_notify_sta_got_ipv6(void);
 void wdrv_notify_sap_sta_disconnected(void);

@@ -56,6 +56,9 @@
 
 #include "freertos_additions.h"
 
+#if defined(CONFIG_CACHEABLE_PSRAM_TASK_STACK) && CONFIG_CACHEABLE_PSRAM_TASK_STACK
+extern void vTaskCacheAcquireFirstStack( void );
+#endif
 
 #undef MPU_WRAPPERS_INCLUDED_FROM_API_FILE
 
@@ -804,6 +807,10 @@ void vPortSVCHandler_C( uint32_t * pulCallerStackAddress ) /* PRIVILEGED_FUNCTIO
                     prvSetupFPU();
                 }
             #endif /* configENABLE_FPU */
+
+            #if defined(CONFIG_CACHEABLE_PSRAM_TASK_STACK) && CONFIG_CACHEABLE_PSRAM_TASK_STACK
+                vTaskCacheAcquireFirstStack();
+            #endif
 
             /* Setup the context of the first task so that the first task starts
              * executing. */
@@ -1566,11 +1573,7 @@ BaseType_t __attribute__((optimize("-O3"))) xPortEnterCriticalTimeout(portMUX_TY
     uint32_t lr = __get_LR();
     #endif
     BaseType_t xOldInterruptLevel = portSET_INTERRUPT_MASK_FROM_ISR();
-    if (!spinlock_acquire(mux, timeout)) {
-        //Timed out attempting to get spinlock. Restore previous interrupt level and return
-        portCLEAR_INTERRUPT_MASK_FROM_ISR(xOldInterruptLevel);
-        return pdFAIL;
-    }
+    (void)spinlock_acquire(mux, timeout);
     #if CONFIG_CRITICAL_LR_RECORD
     check_critical_crc();
     vPortEnterCriticalLrRecord(lr);

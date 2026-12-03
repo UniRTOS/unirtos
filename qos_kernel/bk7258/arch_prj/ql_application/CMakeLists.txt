@@ -19,7 +19,7 @@ set(priv_req
     psa_mbedtls
     media_service
     multimedia
-    UniRtos
+    unirtos
 )
 
 armino_component_register(

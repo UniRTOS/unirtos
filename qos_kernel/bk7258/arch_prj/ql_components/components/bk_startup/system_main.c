@@ -368,9 +368,6 @@ static void app_main_thread(void *arg)
 	//if nessary ,close the main() function.
 #endif
 
-#if CONFIG_TFM_FWU
-	bk_ota_accept_image();
-#endif
     bk_pm_ap_core_init();
 	main();
 
