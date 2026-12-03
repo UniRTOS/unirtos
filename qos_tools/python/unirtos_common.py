@@ -72,7 +72,12 @@ def sdk_root() -> Path:
     # CMakeFiles/__idf_application_ssl_mbedtls-3.6.4.dir/library/*.c.o) past the Windows
     # 260-char MAX_PATH limit. The platform flow already relies on a virtual drive for
     # the same reason (buildlib_switch.bat maps P:), so preserve the mapping here.
-    return Path(os.path.abspath(__file__)).parents[2]
+    root = Path(__file__).resolve().parents[2]
+    current_dir = Path.cwd()
+    for candidate in (current_dir, *current_dir.parents):
+        if candidate.samefile(root):
+            return candidate
+    return root
 
 
 def variants_dir(root: Path) -> Path:

@@ -37,6 +37,7 @@ config QCM_QURL_FTP_FUNC
 
 config QCM_QURL_SMTP_FUNC
     bool "Enable QURL SMTP function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_QURL_FUNC
     default n
 
@@ -69,6 +70,7 @@ config QCM_MINI_HTTP_FUNC
     default n
 config QCM_QUECTHING_FUNC
     bool "Enable QuecThing function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     depends on QCM_MQTT_FUNC
     depends on QCM_UTILS_UTF8_FUNC
     depends on QCM_UTILS_UTILS_FUNC
@@ -78,6 +80,7 @@ config QCM_QUECTHING_FUNC
 
 config QCM_LBS_FUNC
     bool "Enable LBS function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_SOCKET_ADP_FUNC
     select QCM_UTILS_TLV_FUNC
     select QCM_UTILS_UTILS_FUNC
@@ -146,16 +149,19 @@ config QCM_PING_FUNC
 
 config QCM_COAP_FUNC
     bool "Enable CoAP function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_SOCKET_ADP_FUNC
     default n
 
 config QCM_COAP_API_FUNC
     bool "Enable CoAP API function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_COAP_FUNC
     default n
 
 config QCM_LWM2M_FUNC
     bool "Enable LwM2M function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_COAP_FUNC
     select QCM_SOCKET_ADP_FUNC
     select QCM_FILE_API_FUNC
@@ -163,12 +169,14 @@ config QCM_LWM2M_FUNC
 
 config QCM_LWM2M_DTLS_FUNC
     bool "Enable LwM2M DTLS function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_LWM2M_FUNC
     select QCM_VTLS_FUNC
     default n
 
 config QCM_LWM2M_FOTA_FUNC
     bool "Enable LwM2M FOTA function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QCM_LWM2M_FUNC
     select QCM_QURL_FUNC
     default n
@@ -213,6 +221,7 @@ config QCM_QVSIM_FUNC
 
 config QCM_AUDIO_STREAM_FUNC
     bool "Enable audio stream function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     select QOSA_AUDIO_DRIVER
     select QCM_AUDIO_MP3_FUNC
     select QCM_AUDIO_AMR_FUNC
@@ -220,6 +229,7 @@ config QCM_AUDIO_STREAM_FUNC
 
 config QCM_AUDIO_MP3_FUNC
     bool "Enable audio MP3 function"
+    depends on !(QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     default n
 
 config QCM_AUDIO_AMR_FUNC
@@ -423,6 +433,19 @@ config QCM_VNET_SPINET_FUNC
     select QOSA_SPI_FUNC
     select QCM_VNET_FUNC
     select QOSA_NETDEV_CORE_FUNC
+    default n
+
+config AGORA_RTC_AGENT
+    bool "agora rtc agent support"
+    select QCM_MONGOOS_LIB
+    default n
+
+config AUDIO_ENGINE
+    bool "audio engine support"
+    default n
+
+config VIDEO_ENGINE
+    bool "video engine support"
     default n
 
 orsource "comp_config.Kconfig"

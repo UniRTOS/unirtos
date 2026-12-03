@@ -5,7 +5,7 @@
 #define QUEC_OS_VERSION_AUTO_GENERATE
 
 const char mob_model_id[] ="FCM665D";
-const char mob_sw_rev[] ="FCM665DR01A01";
+const char mob_sw_rev[] ="FCM665DAAR01A01";
 const char mob_sw_subrev[] = "V01";
 const char mob_manufacturer[] = "Quectel";
 const char ver_date[] = __DATE__;

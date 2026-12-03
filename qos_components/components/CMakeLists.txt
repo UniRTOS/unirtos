@@ -169,6 +169,18 @@ if(CONFIG_QCM_VNET_FUNC)
     add_subdirectory_if_exist(qcm_vnet)
 endif()
 
+if(CONFIG_AGORA_RTC_AGENT)
+    add_subdirectory_if_exist(agora-rtc-agent)
+endif()
+
+if(CONFIG_AUDIO_ENGINE)
+    add_subdirectory_if_exist(audio_engine)
+endif()
+
+if(CONFIG_VIDEO_ENGINE)
+    add_subdirectory_if_exist(video_engine)
+endif()
+
 # Virtual function Make sure to put it at the end.
 add_subdirectory_if_exist(virt_func)
 
