@@ -1,7 +1,7 @@
 armino_component_register()
 
 if(NOT CMAKE_BUILD_EARLY_EXPANSION)
-    set(unirtos_library "${ARMINO_PATH}/unirtos/libs/libUniRtos.a")
+    set(unirtos_library "${ARMINO_PATH}/unirtos/libs/libunirtos.a")
     if(NOT EXISTS "${unirtos_library}")
         message(FATAL_ERROR "UniRtos library not found: ${unirtos_library}")
     endif()
