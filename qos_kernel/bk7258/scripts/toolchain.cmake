@@ -111,8 +111,8 @@ add_cxx_compile_options("${cxx_compile_options}")
 
 set(UNIRTOS_STARTUP_DIR "${UNIRTOS_DIR}/qos_components/system/startup")
 set(UNIRTOS_BK7258 "${UNIRTOS_DIR}/qos_kernel/bk7258")
-set(SYSTEM_SRC_CONFIG "${UNIRTOS_BK7258}/arch_prj/ql_components/UniRtos/config/system.config")
-set(CUSTOMER_SRC_CONFIG "${UNIRTOS_BK7258}/arch_prj/ql_components/UniRtos/config/customer.config")
+set(SYSTEM_SRC_CONFIG "${UNIRTOS_BK7258}/arch_prj/ql_components/unirtos/config/system.config")
+set(CUSTOMER_SRC_CONFIG "${UNIRTOS_BK7258}/arch_prj/ql_components/unirtos/config/customer.config")
 
 if("$ENV{ARMINO_TOOLS_PATH}" STREQUAL "")
     set(ENV{ARMINO_TOOLS_PATH} "${UNIRTOS_BK7258}/arch_prj/ql_tools")
@@ -177,7 +177,7 @@ set(ARMINO_SOC bk7258_ap)
 include("$ENV{ARMINO_TOOLS_PATH}/build_tools/cmake/colors.cmake")
 define_colors()
 include("$ENV{ARMINO_TOOLS_PATH}/build_tools/cmake/armino.cmake")
-armino_build_component("${BK7258_AP_ROOT}/UniRtos")
+armino_build_component("${BK7258_AP_ROOT}/unirtos")
 armino_build_component("${BK7258_AP_ROOT}/components/bk_thirdparty/agora-iot-sdk")
 armino_build_component("${ARMINO_PROJECT_DIR}")
 armino_build_component("${BK7258_AP_ROOT}/components/bk_thirdparty/asr/wanson")
@@ -287,7 +287,7 @@ function(build_and_pack_firmware)
     set(all_bin "${OUTPUT_DIR}/all-app.bin")
     set(ota_bin "${OUTPUT_DIR}/app_pack.rbl")
     set(ota_tools "${UNIRTOS_BK7258}/arch_prj/ql_tools/ota_rbl")
-    set(unirtos_library "${BK7258_AP_ROOT}/UniRtos/libs/libUniRtos.a")
+    set(unirtos_library "${BK7258_AP_ROOT}/unirtos/libs/libunirtos.a")
     set(agora_prebuilt_libraries
         "${BK7258_AP_ROOT}/components/bk_thirdparty/agora-iot-sdk/bk7258/libs/librtsa.a"
         "${BK7258_AP_ROOT}/components/bk_thirdparty/agora-iot-sdk/bk7258/libs/libagora-cjson.a"
