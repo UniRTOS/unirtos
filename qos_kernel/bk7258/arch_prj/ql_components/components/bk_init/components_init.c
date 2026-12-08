@@ -310,7 +310,7 @@ __attribute__((weak)) void bk_module_init(void) {
 }
 
 // Run in task environment
-int components_init(void)
+int bk_components_init(void)
 {
 	if(driver_init())
 		return BK_FAIL;

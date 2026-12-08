@@ -269,13 +269,13 @@ static int app_eth_init(void)
 extern void demo_wifi_fast_connect(void);
 #endif
 
-int components_init(void);
+int bk_components_init(void);
 
 int bk_init(void)
 {
     set_ap_startup_index(AP_ENTER_BK_INIT);
 
-	components_init();
+	bk_components_init();
 
 	BK_LOGD(TAG, "armino app init: %s\n", build_version);
 	BK_LOGD(TAG, "verify id: %s\n", BK_VERIFY_ID);

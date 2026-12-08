@@ -154,6 +154,29 @@ function(add_subdirectory_if_exist dir)
     endif()
 endfunction()
 
+# bk7258 app source globs can pick up compiler probes and other artifacts from qos_build.
+function(unirtos_exclude_app_build_sources app_dir)
+    if(NOT "${build_arch}" STREQUAL "bk7258")
+        return()
+    endif()
+
+    get_property(app_targets DIRECTORY "${app_dir}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(app_target IN LISTS app_targets)
+        foreach(source_property IN ITEMS SOURCES INTERFACE_SOURCES)
+            get_target_property(app_sources ${app_target} ${source_property})
+            if(app_sources)
+                list(FILTER app_sources EXCLUDE REGEX "(^|/)qos_build/")
+                set_property(TARGET ${app_target} PROPERTY ${source_property} "${app_sources}")
+            endif()
+        endforeach()
+    endforeach()
+
+    get_property(app_subdirs DIRECTORY "${app_dir}" PROPERTY SUBDIRECTORIES)
+    foreach(app_subdir IN LISTS app_subdirs)
+        unirtos_exclude_app_build_sources("${app_subdir}")
+    endforeach()
+endfunction()
+
 # Collect external application project directories directly under qos_applications.
 # Built-in demos stay under apps/ and keep their existing Kconfig-driven flow.
 function(collect_qos_application_projects base_dir out_var)
