@@ -74,8 +74,18 @@ class bk_flash_partition:
         hdr_contents = self.generator.get_flash_partitions_layout_hdr_content(
             self.part_info, self.crc_enable
         )
-        with partition_hdr_file.open("w", newline="\n") as f:
-            f.write(hdr_contents)
+
+        # ! Generate flash partition header file
+        # Original code (disabled): unconditional writes changed the header mtime.
+        # with partition_hdr_file.open("w", newline="\n") as f:
+        #     f.write(hdr_contents)
+
+        # Current code (active): preserve mtime when content is unchanged so Ninja
+        # can reuse dependent objects; layout changes still update the header.
+        if not partition_hdr_file.exists() or partition_hdr_file.read_text() != hdr_contents:
+            with partition_hdr_file.open("w", newline="\n") as f:
+                f.write(hdr_contents)
+        # ! End of flash partition header file generation logic
 
         logger.info(f"gen partition layout header to {partition_hdr_file}")
 

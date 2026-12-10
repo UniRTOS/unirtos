@@ -143,8 +143,20 @@ class bk_ram_region:
         self._check_default_setting()
         self._check_region_valid()
         self._check_region_overlaps()
-        with hdr_file.open("w", newline="\n") as f:
-            f.write(self._get_region_hdr_text())
+
+        # ! Generate RAM region header file
+        # Original code (disabled): unconditional writes changed the header mtime.
+        # with hdr_file.open("w", newline="\n") as f:
+        #     f.write(self._get_region_hdr_text())
+
+        # Current code (active): preserve mtime when content is unchanged so Ninja
+        # can reuse dependent objects; layout changes still update the header.
+        hdr_contents = self._get_region_hdr_text()
+        if not hdr_file.exists() or hdr_file.read_text() != hdr_contents:
+            with hdr_file.open("w", newline="\n") as f:
+                f.write(hdr_contents)
+        # ! End of header file generation logic
+
         logger.info(f"generate ram region header file: {hdr_file}")
 
     def _get_region_hdr_text(self) -> str:
