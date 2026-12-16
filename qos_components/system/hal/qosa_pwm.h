@@ -59,7 +59,7 @@ typedef enum
 {
     QOSA_PWM_STOP_LOW      = 0U,  /**< Push pwm output low when stopped */
     QOSA_PWM_STOP_HIGH     = 1U,  /**< Push pwm output high when stopped */
-    QOSA_PWM_STOP_HOLD     = 2U,  /**< Hold current output level when stopped */
+    QOSA_PWM_STOP_HOLD     = 2U,  /**< Hold current output level when stopped, BK7258 not supported */
 } qosa_pwm_stop_option_e;
 /*===========================================================================
  *  Struct

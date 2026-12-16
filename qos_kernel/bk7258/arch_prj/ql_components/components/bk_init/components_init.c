@@ -310,7 +310,11 @@ __attribute__((weak)) void bk_module_init(void) {
 }
 
 // Run in task environment
+#if (CONFIG_UNIRTOS_SUPPORT == 1)
 int bk_components_init(void)
+#else
+int components_init(void)
+#endif
 {
 	if(driver_init())
 		return BK_FAIL;

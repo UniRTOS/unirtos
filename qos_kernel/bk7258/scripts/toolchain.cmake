@@ -265,6 +265,14 @@ armino_build_process(${ARMINO_SOC}
 armino_build_get_property(ARMINO_SDKCONFIG_CMAKE SDKCONFIG_CMAKE)
 include("${ARMINO_SDKCONFIG_CMAKE}")
 
+# Customer targets outside Armino also need the library's Mbed TLS configuration.
+if(CONFIG_PSA_MBEDTLS AND CONFIG_SW_CRYPTO)
+    armino_component_get_property(tls_lib psa_mbedtls COMPONENT_LIB)
+    get_target_property(tls_config_defs ${tls_lib} INTERFACE_COMPILE_DEFINITIONS)
+    list(FILTER tls_config_defs INCLUDE REGEX "^MBEDTLS_(USER_)?CONFIG_FILE=")
+    add_compile_definitions(${tls_config_defs})
+endif()
+
 armino_build_set_property(COMPILE_OPTIONS "-I${CMAKE_BINARY_DIR}/include" APPEND)
 armino_build_set_property(COMPILE_OPTIONS "-includeqcm_proj_config.h" APPEND)
 

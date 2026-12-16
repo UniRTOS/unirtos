@@ -1,0 +1,23 @@
+#ifndef QL_MBEDTLS_EXTRA_CONFIG_H
+#define QL_MBEDTLS_EXTRA_CONFIG_H
+
+/* Extend the BK7258 software configuration without changing the TLS buffer sizes. */
+#define MBEDTLS_DES_C
+#define MBEDTLS_PKCS1_V21
+
+/* PSA Crypto API and deterministic ECDSA. */
+#define MBEDTLS_PSA_CRYPTO_C
+#define MBEDTLS_HMAC_DRBG_C
+#define MBEDTLS_ECDSA_DETERMINISTIC
+
+#define MBEDTLS_ECP_DP_SECP256K1_ENABLED
+#define MBEDTLS_ECP_DP_SECP521R1_ENABLED
+#define MBEDTLS_ECP_DP_CURVE25519_ENABLED
+#define MBEDTLS_ECP_DP_CURVE448_ENABLED
+
+#define MBEDTLS_SHA224_C
+#define MBEDTLS_SHA384_C
+#define MBEDTLS_SHA512_C
+#define MBEDTLS_SHA3_C
+
+#endif /* QL_MBEDTLS_EXTRA_CONFIG_H */

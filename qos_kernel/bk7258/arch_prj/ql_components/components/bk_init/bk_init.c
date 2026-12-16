@@ -269,13 +269,21 @@ static int app_eth_init(void)
 extern void demo_wifi_fast_connect(void);
 #endif
 
+#if (CONFIG_UNIRTOS_SUPPORT == 1)
 int bk_components_init(void);
+#else
+int components_init(void);
+#endif
 
 int bk_init(void)
 {
     set_ap_startup_index(AP_ENTER_BK_INIT);
 
+#if (CONFIG_UNIRTOS_SUPPORT == 1)
 	bk_components_init();
+#else
+	components_init();
+#endif
 
 	BK_LOGD(TAG, "armino app init: %s\n", build_version);
 	BK_LOGD(TAG, "verify id: %s\n", BK_VERIFY_ID);

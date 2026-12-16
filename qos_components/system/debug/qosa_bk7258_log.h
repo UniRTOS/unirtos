@@ -127,6 +127,7 @@ void qosa_log_printf(int level, int tag, const char* funcname, int line, const c
 #define LOG_TAG_PWM_API         QOSA_MAKE_LOG_TAG('Q', 'P', 'W', 'M')
 #define LOG_TAG_LPM_API         QOSA_MAKE_LOG_TAG('Q', 'L', 'P', 'M')
 #define LOG_TAG_SPI_API         QOSA_MAKE_LOG_TAG('Q', 'S', 'P', 'I')
+#define LOG_TAG_LCD_API         QOSA_MAKE_LOG_TAG('Q', 'L', 'C', 'D')
 #define LOG_TAG_COAP_API        QOSA_MAKE_LOG_TAG('Q', 'C', 'O', 'P')
 #define LOG_TAG_CAMERA_API      QOSA_MAKE_LOG_TAG('Q', 'C', 'A', 'M')
 #define LOG_TAG_MRD_API         QOSA_MAKE_LOG_TAG('Q', 'M', 'R', 'D')

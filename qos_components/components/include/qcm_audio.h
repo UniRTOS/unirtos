@@ -17,6 +17,8 @@
 #ifndef __QCM_AUDIO_H__
 #define __QCM_AUDIO_H__
 
+#include "qosa_def.h"
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #include "qosa_audio.h"
 
 /*===========================================================================
@@ -200,4 +202,5 @@ qosa_int32_t qcm_aud_stream_write(qosa_aud_handle_t handle, qosa_uint8_t *data, 
  *         - Other error codes: Return corresponding error codes based on the specific operation
  */
 qosa_aud_errcode_e qcm_aud_stream_open(qosa_aud_stream_cfg_t *config, qosa_aud_handle_t *handle);
+#endif
 #endif /* __QCM_AUDIO_H__ */

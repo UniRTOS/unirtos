@@ -71,9 +71,12 @@ typedef enum
     QCM_MQTT_CYCLIC_TIME_EVENT = 2,   /*!< MQTT client loop timer timeout notification*/
     QCM_MQTT_OPEN_EVNET = 3,          /*!< MQTT open operation EVENT*/
     QCM_MQTT_SSL_SHAKEHAND_EVNET = 4, /*!< MQTT SSL handshake EVENT*/
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     QCM_MQTT_DATACALL_RESP_EVENT = 5, /*!< MQTT datacall status reply event*/
+#endif   
     QCM_MQTT_DNS_REQUEST_EVENT = 6,   /*!< MQTT request DNS operation*/
     QCM_MQTT_DNS_RESPONSE_EVENT = 7,  /*!< MQTT DNS request status reply*/
+
     QCM_MQTT_SOCKET_CREATE_EVENT = 8, /*!< MQTT socket starts connecting*/
     QCM_MQTT_CONNECT_EVENT = 9,       /*!< MQTT protocol connection request*/
     QCM_MQTT_SUB_EVENT = 10,          /*!< MQTT Subscribe/Unsubscribe Request*/
@@ -248,6 +251,8 @@ typedef struct
     char               *input_buff; /*!< Used to record the header information of a PUB packet when the received PUB packet is too large.*/
 } qcm_mqtt_input_info_t;
 
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+  
 /**
  * @strcut qcm_tcpapp_pdp_resp_t
  * @brief PDP activation response content
@@ -257,7 +262,7 @@ typedef struct
     qosa_uint8_t            client_id; /*!< Client ID requested during PDP activation*/
     qosa_datacall_act_cnf_t act_info;  /*!< PDP activation operation response content*/
 } qcm_mqtt_pdp_resp_t;
-
+#endif
 /**
  * @struct qcm_mqtt_soc_event_t parameter passing
  * @brief select report information

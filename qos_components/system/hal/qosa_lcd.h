@@ -74,6 +74,10 @@ typedef enum
     QOSA_LCD_SPI_PORT_0,       /*!< Standard SPI port 0 */
     QOSA_LCD_SPI_PORT_1,       /*!< Standard SPI port 1 */
     QOSA_LCD_SPI_PORT_2,       /*!< Standard SPI port 2 */
+#if defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC)
+    QOSA_LCD_QSPI_PORT_0,      /*!< QSPI controller 0 */
+    QOSA_LCD_QSPI_PORT_1,      /*!< QSPI controller 1 */
+#endif
     QOSA_LCD_PORT_MAX,
 } qosa_lcd_channel_e;
 
@@ -123,6 +127,9 @@ typedef enum
     QOSA_LCD_BUS_MODE_4_WIRE_II_2_DATA_SPI, /*!< 4-wire II 2 Data SPI Interface */
     QOSA_LCD_BUS_MODE_8080,                 /*!< 8080(mcu) Interface */
     QOSA_LCD_BUS_MODE_MIPI,                 /*!< MIPI Interface */
+#if defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC)
+    QOSA_LCD_BUS_MODE_SINGLE_QSPI,          /*!< QSPI port only: 8-bit writes on IO0, separate D/C; no SET_QSPI_CFG or reads */
+#endif
 } qosa_lcd_bus_mode_e;
 
 /**
@@ -277,6 +284,7 @@ typedef struct
 #endif /* CONFIG_QOSA_LCD_DUAL_PANEL */
 
 
+#if !defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC)
 /**
  * @struct  qosa_lcd_set_hardware_preciew_cfg_t
  * @brief lcd hardware preview configuration.
@@ -288,6 +296,7 @@ typedef struct
     qosa_camera_output_format_opt_e camera_format;      /*!<  camera output format,The hardware preview LCD can only receive YUV422 data. */
     qosa_lcd_set_hardware_preciew_e hardware_preciew_set;/*!<  Enable hardware preview */
 } qosa_lcd_set_hardware_preciew_cfg_t;
+#endif
 
 /*===========================================================================
  * Function
