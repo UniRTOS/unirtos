@@ -270,6 +270,8 @@ typedef enum
 
     QOSA_COMPONENT_CMUX = 0x8501,          /*!< CMUX result error base */
 
+    QOSA_COMPONENT_LLM = 0x8502,
+
     QOSA_COMPONENT_MAX = 0x9FFF            /*!< component base end */
 } qosa_base_component_e;
 
