@@ -400,8 +400,10 @@ typedef struct
 typedef struct
 {
     qcm_mqtt_support_version_e    version;             /*!< MQTT client connection version number (QCM_MQTT_VERSION_V3/QCM_MQTT_VERSION_V4) */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))   
     qosa_uint8_t                  pdp_cid;             /*!< MQTT client used PDP (bearer) number */
     qosa_uint8_t                  sim_id;              /*!< MQTT client used SIM card (0/1) */
+#endif
     qosa_uint32_t                 kalive_time;         /*!< MQTT client keep-alive interval configuration */
     qosa_uint32_t                 delivery_time;       /*!< MQTT client retransmission interval (valid when QOS is 1/2) */
     qosa_uint8_t                  delivery_cnt;        /*!< MQTT client retransmission count (valid when QOS is 1/2) */

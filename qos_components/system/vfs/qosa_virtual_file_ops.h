@@ -19,7 +19,9 @@
 #include "qosa_def.h"
 #include "qosa_sys.h"
 #include "qosa_virtual_file.h"
+#if !(defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #include "qosa_spi.h"
+#endif
 
 #define QOSA_VFS_PREFIX_MAX     (15)
 
@@ -56,6 +58,7 @@ typedef struct
     qosa_ssize_t (*file_write)(void *fs, const char *path, const void *data, qosa_size_t size);
 } qosa_vfs_ops_t;
 
+#if !(defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 typedef struct
 {
     qosa_int32_t (*init)(qosa_spi_port_e port, qosa_spi_clk_e clk);
@@ -66,8 +69,13 @@ typedef struct
     qosa_int32_t (*read_id)(qosa_spi_port_e port, qosa_uint8_t *id);
     qosa_uint8_t format_opt;
 } qosa_ext_flash_t;
+#endif
 
 qosa_int32_t qosa_vfs_register(const char *base_path, const qosa_vfs_ops_t *ops, void *ctx);
 qosa_int32_t qosa_vfs_unregister(const char *base_path);
+
+#if !(defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 qosa_int32_t qosa_ext_flash_register(qosa_ext_flash_t *ops);
+#endif
+
 #endif /* __VFS_OPS_H__ */

@@ -1,4 +1,4 @@
-﻿/*****************************************************************/ /**
+/*****************************************************************/ /**
 * @file qosa_iic.h
 * @brief I2C operation interface
 * @author bronson.zhan@quectel.com
@@ -36,8 +36,8 @@ typedef enum
     QOSA_IIC_SLOW_MODE = 1,       /*!< Slow mode (50K) */
     QOSA_IIC_STANDARD_MODE = 2,   /*!< Standard mode (100K) */
     QOSA_IIC_FAST_MODE = 3,       /*!< Fast mode (400K) */
-    QOSA_IIC_FAST_PLUS_MODE = 4,  /*!< Fast+ mode (1MHz) */
-    QOSA_IIC_HIGH_SPEED_MODE = 5, /*!< High speed mode (3.4M) */
+    QOSA_IIC_FAST_PLUS_MODE = 4,  /*!< Fast+ mode (1MHz), BK7258 not supported */
+    QOSA_IIC_HIGH_SPEED_MODE = 5, /*!< High speed mode (3.4M), BK7258 not supported */
 } qosa_i2c_mode_e;
 
 /**
@@ -48,8 +48,8 @@ typedef enum
 {
     QOSA_I2C_0 = 0, /*!< I2C channel 0 */
     QOSA_I2C_1,     /*!< I2C channel 1 */
-    QOSA_I2C_2,     /*!< I2C channel 2 */
-    QOSA_I2C_3,     /*!< I2C channel 3 */
+    QOSA_I2C_2,     /*!< I2C channel 2, BK7258 not supported */
+    QOSA_I2C_3,     /*!< I2C channel 3, BK7258 not supported */
 } qosa_i2c_channel_e;
 
 /**
