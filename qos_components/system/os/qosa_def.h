@@ -242,6 +242,7 @@ typedef enum
     QOSA_COMPONENT_WIFI = 0x8021,          /*!< WIFI result error base */
     QOSA_COMPONENT_API_LAN = 0x8022,       /*!< LAN API error base */
     QOSA_COMPONENT_NETWORK_REDIR = 0x8023, /*!< NW REDIRECT API error base */
+    QOSA_COMPONENT_API_BLE = 0x8024,        /*!< BLE API error base */
 
     QOSA_COMPONENT_PING = 0x8104,          /*!< Ping result error base */
     QOSA_COMPONENT_NTP = 0x8105,           /*!< NTP result error base */
@@ -268,6 +269,8 @@ typedef enum
     QOSA_COMPONENT_ESIM = 0x8500,          /*!< ESIM result error base */
 
     QOSA_COMPONENT_CMUX = 0x8501,          /*!< CMUX result error base */
+
+    QOSA_COMPONENT_LLM = 0x8502,
 
     QOSA_COMPONENT_MAX = 0x9FFF            /*!< component base end */
 } qosa_base_component_e;

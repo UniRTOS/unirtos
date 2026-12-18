@@ -11,6 +11,7 @@ collect_qos_application_projects(${CMAKE_CURRENT_SOURCE_DIR} external_qos_applic
 foreach(external_qos_application_dir ${external_qos_application_dirs})
     message(STATUS "Auto-discovered external application: ${external_qos_application_dir}")
     add_subdirectory(${external_qos_application_dir})
+    unirtos_exclude_app_build_sources("${CMAKE_CURRENT_SOURCE_DIR}/${external_qos_application_dir}")
 endforeach()
 
 # Support absolute-path external app injection from SDK root CMake.
@@ -21,6 +22,7 @@ if(DEFINED EXTERNAL_QOS_APPLICATION_DIRS)
             set(external_bin_dir ${CMAKE_BINARY_DIR}/external_apps/${external_name})
             message(STATUS "Auto-discovered external application (absolute): ${external_qos_application_abs}")
             add_subdirectory(${external_qos_application_abs} ${external_bin_dir})
+            unirtos_exclude_app_build_sources("${external_qos_application_abs}")
             # Kconfig-driven warning-as-error control for user app code.
             # Appends -Wno-error to override toolchain -Werror when disabled.
             if(NOT CONFIG_UNIRTOS_APP_WERROR AND TARGET ${external_name})

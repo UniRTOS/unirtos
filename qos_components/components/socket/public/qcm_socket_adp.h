@@ -125,7 +125,10 @@ typedef enum
     QCM_SOCK_BROKEN = -6,          /*!< */
     QCM_SOCK_INTERNAL_ERROR = -7,  /*!< Internal error */
     QCM_SOCK_TIMEROUT = -8,        /*!< Timeout error */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     QCM_SOCK_PDP_NO_ACTIVE = -9,   /*!< PDP not activated */
+#endif
+
 #ifdef CONFIG_QCM_VTLS_FUNC
     QCM_SOCK_SSL_INIT_ERROR = -9,  /*!< SSL initialization error */
     QCM_SOCK_SSL_CONN_ERROR = -10, /*!< SSL connection error */

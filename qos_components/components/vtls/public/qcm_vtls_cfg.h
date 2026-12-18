@@ -34,7 +34,9 @@ typedef enum
     QCM_SSL_VERSION_1 = 1,   /*!< TLS protocol ver. 1.0 */
     QCM_SSL_VERSION_2 = 2,   /*!< TLS protocol ver. 1.1 */
     QCM_SSL_VERSION_3 = 3,   /*!< TLS protocol ver. 1.2 */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
     QCM_SSL_VERSION_ALL = 4, /*!< NOTE: select ALL */
+#endif
     QCM_SSL_VERSION_5 = 5,   /*!< TLS protocol ver. 1.3 */
 } qcm_ssl_version_type_e;
 

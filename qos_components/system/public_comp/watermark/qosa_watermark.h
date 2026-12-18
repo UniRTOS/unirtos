@@ -73,6 +73,25 @@ typedef struct buffer_watermark_type_s
     void*          wm_become_nonempty_argv; /*!< Queue non-empty callback user data: User-defined data passed to the queue non-empty callback function */
 } qosa_buffer_watermark_t;
 
+
+#if (defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+// Define the type of callback function
+typedef void (*wm_item_report_cb_t)(void*);
+
+/**
+ * @brief Register watermark callback function
+ * @param cb Callback function pointer
+ * @param p_arg Callback function argument
+ * @return OSA_TRUE Success, OSA_FALSE Failure
+ *
+ * This function is used to register a callback function to the daemon task:
+ * 1. Create a new callback node
+ * 2. Check if the current item count has been restored
+ * 3. If restored, call the callback directly and return
+ * 4. Otherwise, add the callback to the queue and start the daemon task
+ */
+qosa_bool_t qosa_register_watermark_callback(wm_item_report_cb_t cb, void* p_arg);
+#endif
 /**
  * @brief Initialize buffer watermark queue
  *

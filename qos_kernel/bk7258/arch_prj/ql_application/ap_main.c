@@ -19,6 +19,7 @@ extern void app_main(void);
 
 #if (CONFIG_UNIRTOS_SUPPORT == 1)
 extern void qosa_app_main(void * argv);
+extern int qosa_rtc_platform_init(void);
 #endif
 
 static bk_err_t init_littlefs()
@@ -79,6 +80,12 @@ int main(void)
         if (cli_mem_init() != 0)
         {
             BK_LOGE(TAG, "register memory CLI failed\r\n");
+        }
+#endif
+#if !CONFIG_AON_RTC_KEEP_TIME_SUPPORT
+        if (qosa_rtc_platform_init() != 0)
+        {
+            BK_LOGE(TAG, "initialize QOSA RTC failed\r\n");
         }
 #endif
         qosa_app_main(NULL);

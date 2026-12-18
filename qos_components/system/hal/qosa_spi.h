@@ -87,13 +87,8 @@ typedef enum
     QOSA_SPI_CLK_6_5MHZ = 6500000,   /*!< Clock frequency: 6.5M */
     QOSA_SPI_CLK_13MHZ = 13000000,   /*!< Clock frequency: 13M */
     QOSA_SPI_CLK_26MHZ = 26000000,   /*!< Clock frequency: 26M */
-#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))   
-
-    QOSA_SPI_CLK_30MHZ = 30000000,   /*!< BK7258 only: 30 MHz */
-    QOSA_SPI_CLK_32MHZ = 32000000,   /*!< BK7258 only: 32 MHz */
-    QOSA_SPI_CLK_40MHZ = 40000000,   /*!< BK7258 only: 40 MHz */
+    QOSA_SPI_CLK_49MHZ = 49000000,   /*!< Clock frequency: 49M, BK7258 only supported */
     QOSA_SPI_CLK_52MHZ = 52000000,   /*!< Clock frequency: 52M, BK7258 not supported */
-#endif
 } qosa_spi_clk_e;
 
 /**
@@ -169,7 +164,7 @@ typedef enum
 {
     QOSA_SPI_WIDTH_1_BYTES = 0, /*!< SPI transmit data bit width is 1bytes(8bits) (default) */
     QOSA_SPI_WIDTH_2_BYTES,     /*!< SPI transmit data bit width is 2bytes(16bits) */
-    QOSA_SPI_WIDTH_9_BITS,      /*!< SPI transmit data bit width is 9bits (stored in 2bytes) */
+    QOSA_SPI_WIDTH_9_BITS,      /*!< SPI transmit data bit width is 9bits (stored in 2bytes), BK7258 not supported */
 } qosa_spi_data_width_e;
 
 /**

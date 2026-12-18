@@ -20,7 +20,11 @@ extern "C" {
 
 //TODO move it to better place
 int memory_init(void);
+#if (CONFIG_UNIRTOS_SUPPORT == 1)
+int bk_components_init(void);
+#else
 int components_init(void);
+#endif
 int components_early_init(void);
 
 #ifdef __cplusplus

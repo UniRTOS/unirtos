@@ -16,6 +16,8 @@
 #ifndef __QOSA_AUDIO_H__
 #define __QOSA_AUDIO_H__
 
+#include "qosa_def.h"
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #define qosa_aud_err_exit(errcode)                                                                                                                             \
     {                                                                                                                                                          \
         ret = errcode;                                                                                                                                         \
@@ -433,4 +435,5 @@ qosa_aud_errcode_e qosa_audio_set_stream_iface(qosa_dai_t *iface_t);
  */
 qosa_aud_errcode_e qosa_audio_get_stream_iface(qosa_dai_t *iface_t);
 
+#endif
 #endif

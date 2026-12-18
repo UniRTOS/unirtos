@@ -175,7 +175,7 @@
 /**
  * UniRTOS AUDIO function
  */
-#define CONFIG_QOSA_AUDIO_DRIVER
+/* #undef CONFIG_QOSA_AUDIO_DRIVER */
 
 /**
  * UniRTOS FTP function
