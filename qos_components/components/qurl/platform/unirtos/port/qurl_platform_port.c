@@ -10,7 +10,7 @@
  *  @LOG Change Log: -----
  **********************************************************
  */
-
+#include "qcm_proj_config.h"
 #include "qosa_def.h"
 #include "qosa_sys.h"
 #include "qosa_log.h"
