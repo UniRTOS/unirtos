@@ -46,14 +46,16 @@ typedef enum
 typedef enum
 {
     QOSA_PORT_NONE = -1,
-    QOSA_UART_PORT_0,    /*!< uart0 */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC))
+    QOSA_UART_PORT_0,    /*!< uart0, BK7258 Default debug uart */
+#endif
     QOSA_UART_PORT_1,    /*!< uart1 */
     QOSA_UART_PORT_2,    /*!< uart2 */
-    QOSA_UART_PORT_3,    /*!< uart3 */
-    QOSA_USB_PORT_AT,    /*!< usb at port */
-    QOSA_USB_PORT_MODEM, /*!< usb modem port */
-    QOSA_USB_PORT_NMEA,  /*!< usb nmea port */
-    QOSA_USB_PORT_ACM0,  /*!< usb acm0 port */
+    QOSA_UART_PORT_3,    /*!< uart3, BK7258 not supported */
+    QOSA_USB_PORT_AT,    /*!< usb at port, BK7258 not supported */
+    QOSA_USB_PORT_MODEM, /*!< usb modem port, BK7258 not supported */
+    QOSA_USB_PORT_NMEA,  /*!< usb nmea port, BK7258 not supported */
+    QOSA_USB_PORT_ACM0,  /*!< usb acm0 port, BK7258 not supported */
     QOSA_PORT_MAX,
 } qosa_uart_port_number_e;
 
@@ -63,7 +65,7 @@ typedef enum
  */
 typedef enum
 {
-    QOSA_UART_BAUD_AUTO = 0, /*!< Automatically detect baud rate */
+    QOSA_UART_BAUD_AUTO = 0, /*!< Automatically detect baud rate, BK7258 not supported */
     QOSA_UART_BAUD_1200 = 1200,
     QOSA_UART_BAUD_2400 = 2400,
     QOSA_UART_BAUD_4800 = 4800,
@@ -83,10 +85,10 @@ typedef enum
     QOSA_UART_BAUD_1000000 = 1000000,
     QOSA_UART_BAUD_1843200 = 1843200,
     QOSA_UART_BAUD_2000000 = 2000000,
-    QOSA_UART_BAUD_2100000 = 2100000,
+    QOSA_UART_BAUD_2100000 = 2100000, /*!< BK7258 not supported */
     QOSA_UART_BAUD_3686400 = 3686400,
-    QOSA_UART_BAUD_4000000 = 4000000,
-    QOSA_UART_BAUD_4468750 = 4468750
+    QOSA_UART_BAUD_4000000 = 4000000, /*!< BK7258 not supported */
+    QOSA_UART_BAUD_4468750 = 4468750  /*!< BK7258 not supported */
 } qosa_uart_baud_e;
 
 /**
@@ -127,9 +129,9 @@ typedef enum
 typedef enum
 {
     QOSA_FC_NONE = 0, /*!< no flow control */
-    QOSA_FC_HW,       /*!< hardware flow control */
-    QOSA_FC_HW_RTS,   /*!< hardware flow control, RTS */
-    QOSA_FC_HW_CTS,   /*!< hardware flow control, CTS */
+    QOSA_FC_HW,       /*!< hardware flow control, BK7258 not supported */
+    QOSA_FC_HW_RTS,   /*!< hardware flow control, RTS, BK7258 not supported */
+    QOSA_FC_HW_CTS,   /*!< hardware flow control, CTS, BK7258 not supported */
 } qosa_uart_flowctrl_e;
 
 /**
@@ -145,12 +147,15 @@ typedef enum
 
 /**
  * @enum  qosa_uart_mode_e
- * @brief uart transmission mode.
+ * @brief uart transmission mode. BK7258 not supported
  */
 typedef enum
 {
-    QOSA_UART_MODE_NORMAL = 1, /*!< Uart mode, used for user to transmit custom data */
-    QOSA_UART_MODE_AT = 2,     /*!< AT mode, user cannot call Uart related input/output API for use in this mode */
+    QOSA_UART_MODE_NORMAL = 1,        /*!< Uart mode, used for user to transmit custom data */
+    QOSA_UART_MODE_AT = 2,            /*!< AT mode, user cannot call Uart related input/output API for use in this mode */
+    QOSA_UART_TX_MODE_CCIO = 3,           /*!< Send by CCIO/OPAQ */
+    QOSA_UART_TX_MODE_DRIVER = 4,         /*!< Send by driver polling */
+    QOSA_UART_TX_MODE_DRIVER_DMA = 5,     /*!< Send by driver DMA */
 } qosa_uart_mode_e;
 
 /**
@@ -204,16 +209,17 @@ typedef enum
     QOSA_UART_IOCTL_SET_DCB_CFG,     /*!< Set serial port properties */
     QOSA_UART_IOCTL_GET_DCB_CFG,     /*!< Get serial port properties */
     QOSA_UART_IOCTL_SET_CCIO_MODE,   /*!< Set CCIO mode (only EIGEN platform Uart available) */
-    QOSA_UART_IOCTL_RI_GET,          /*!< Get RI status */
-    QOSA_UART_IOCTL_RI_SET,          /*!< Set RI status */
-    QOSA_UART_IOCTL_DTR_GET,         /*!< Get DTR status */
-    QOSA_UART_IOCTL_RTS_SET,         /*!< Set RTS status */
-    QOSA_UART_IOCTL_RTS_GET,         /*!< Get RTS status */
-    QOSA_UART_IOCTL_CTS_GET,         /*!< Get CTS status */
-    QOSA_UART_IOCTL_DCD_GET,         /*!< Get DCD status */
-    QOSA_UART_IOCTL_DCD_SET,         /*!< Set DCD status */
+    QOSA_UART_IOCTL_RI_GET,          /*!< Get RI status, BK7258 not supported */
+    QOSA_UART_IOCTL_RI_SET,          /*!< Set RI status, BK7258 not supported */
+    QOSA_UART_IOCTL_DTR_GET,         /*!< Get DTR status, BK7258 not supported */
+    QOSA_UART_IOCTL_RTS_SET,         /*!< Set RTS status, BK7258 not supported */
+    QOSA_UART_IOCTL_RTS_GET,         /*!< Get RTS status, BK7258 not supported */
+    QOSA_UART_IOCTL_CTS_GET,         /*!< Get CTS status, BK7258 not supported */
+    QOSA_UART_IOCTL_DCD_GET,         /*!< Get DCD status, BK7258 not supported */
+    QOSA_UART_IOCTL_DCD_SET,         /*!< Set DCD status, BK7258 not supported */
     QOSA_UART_IOCTL_CHANGE_BAUDRATE, /*!< Change baud rate */
-    QOSA_UART_IOCTL_RECORD_DTR_FUNC, /*!< Set DTR callback function */
+    QOSA_UART_IOCTL_DROP_RX_CACHE,   /*!< Drop pending RX cache */
+    QOSA_UART_IOCTL_RECORD_DTR_FUNC, /*!< Set DTR callback function, BK7258 not supported */
 } qosa_uart_ioctl_cmd_e;
 
 /**

@@ -48,8 +48,17 @@ typedef enum
  */
 typedef enum
 {
-    QOSA_ADC0_CHANNEL = 0, /*!< ADC0 */
+    QOSA_ADC0_CHANNEL = 0, /*!< ADC0, BK7258 not supported */
     QOSA_ADC1_CHANNEL = 1, /*!< ADC1 */
+    QOSA_ADC2_CHANNEL = 2, /*!< ADC2 */
+    QOSA_ADC3_CHANNEL = 3, /*!< ADC3 */
+    QOSA_ADC4_CHANNEL = 4, /*!< ADC4, BK7258 only supported */
+    QOSA_ADC5_CHANNEL = 5, /*!< ADC5, BK7258 only supported */
+    QOSA_ADC6_CHANNEL = 6, /*!< ADC6, BK7258 only supported */
+    QOSA_ADC12_CHANNEL = 12, /*!< ADC12, BK7258 only supported */
+    QOSA_ADC13_CHANNEL = 13, /*!< ADC13, BK7258 only supported */
+    QOSA_ADC14_CHANNEL = 14, /*!< ADC14, BK7258 only supported */
+    QOSA_ADC15_CHANNEL = 15, /*!< ADC15, BK7258 only supported */
     QOSA_ADC_CHANNEL_MAX,
 } qosa_adc_channel_e;
 
@@ -68,7 +77,7 @@ typedef enum
     QOSA_ADC_SCALE_LEVEL_3,     /*!< [EIGEN platform] Division factor 1/8, maximum range 3.3V
                                         [Others]    TODO                        */
     QOSA_ADC_SCALE_LEVEL_4,     /*!< [EIGEN platform] Division factor 1/16, maximum range 3.3V
-                                        [Others]    TODO                        */
+                                        [Others] BK7258 not supported                        */
     QOSA_ADC_SCALE_MAX,
 } qosa_adc_aux_scale_e;
 
@@ -140,5 +149,13 @@ qosa_adc_errcode_e qosa_adc_get_volt(qosa_adc_channel_e adc_id, int *adc_value);
  * @note This interface is time-consuming and cannot be used in interrupts or callbacks
  */
 qosa_adc_errcode_e qosa_get_vbat_volt(int *adc_value);
+
+/**
+ * @brief Get the number of ADC channels (for AT+QADC=? dynamic report)
+ *
+ * @return qosa_uint8_t
+ *          - Number of ADC channels (exclude THERMAL/VBAT)
+ */
+qosa_uint8_t qosa_adc_get_channel_num(void);
 
 #endif /* __QOSA_ADC_H__ */

@@ -74,6 +74,9 @@ struct mbed_ssl_backend_data
     mbedtls_x509_crt         clicert;
     mbedtls_pk_context       pk;
     mbedtls_ssl_config       config;
+#if defined(MBEDTLS_SSL_ALPN)
+    const char               *alpn_list[2];
+#endif
 #if defined(MBEDTLS_TIMING_C)
     mbedtls_timing_delay_context timer;
 #endif
@@ -183,10 +186,12 @@ static void mbedtls_set_version_switch(qcm_ssl_config_t *conf, struct mbed_ssl_b
                 mbedtls_ver_min = MBEDTLS_SSL_MINOR_VERSION_3;
                 mbedtls_ver_max = MBEDTLS_SSL_MINOR_VERSION_3;
                 break;
-            case QCM_SSL_VERSION_ALL:
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+             case QCM_SSL_VERSION_ALL:
                 mbedtls_ver_min = MBEDTLS_SSL_MINOR_VERSION_0;
                 mbedtls_ver_max = MBEDTLS_SSL_MINOR_VERSION_3;
                 break;
+#endif
             default:
                 break;
         }
@@ -223,10 +228,12 @@ static void mbedtls_set_version_switch(qcm_ssl_config_t *conf, struct mbed_ssl_b
                 mbedtls_ver_min = MBEDTLS_SSL_VERSION_TLS1_2;
                 mbedtls_ver_max = MBEDTLS_SSL_VERSION_TLS1_2;
                 break;
-            case QCM_SSL_VERSION_ALL:
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+             case QCM_SSL_VERSION_ALL:
                 mbedtls_ver_min = MBEDTLS_SSL_VERSION_TLS1_2;
                 mbedtls_ver_max = MBEDTLS_SSL_VERSION_TLS1_3;
                 break;
+#endif
             case QCM_SSL_VERSION_5:  //TLS1.3
                 mbedtls_ver_min = MBEDTLS_SSL_VERSION_TLS1_3;
                 mbedtls_ver_max = MBEDTLS_SSL_VERSION_TLS1_3;
@@ -263,10 +270,12 @@ static void mbedtls_set_version_switch(qcm_ssl_config_t *conf, struct mbed_ssl_b
                 mbedtls_ver_min = MBEDTLS_SSL_MINOR_VERSION_3;
                 mbedtls_ver_max = MBEDTLS_SSL_MINOR_VERSION_3;
                 break;
-            case QCM_SSL_VERSION_ALL:
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+             case QCM_SSL_VERSION_ALL:
                 mbedtls_ver_min = MBEDTLS_SSL_MINOR_VERSION_3;
                 mbedtls_ver_max = MBEDTLS_SSL_MINOR_VERSION_4;
                 break;
+#endif
             case QCM_SSL_VERSION_5:  //TLS1.3
                 mbedtls_ver_min = MBEDTLS_SSL_MINOR_VERSION_4;
                 mbedtls_ver_max = MBEDTLS_SSL_MINOR_VERSION_4;
@@ -368,7 +377,7 @@ static int mbed_ssl_verify(void *data, mbedtls_x509_crt *crt, int depth, qosa_ui
 
     QLOGD("Verify requested for (Depth %d) flags=%d", depth, *flags);
     mbedtls_x509_crt_info(buf, sizeof(buf) - 1, "", crt);
-    QLOGD("%s", buf);
+    //QLOGD("%s", buf);
 
     /* The user is not configured to ignore CA check items
        or each CA item has been validated */
@@ -797,6 +806,8 @@ static qcm_vtls_result_status_e mbed_connect_step1(qcm_ssl_connect_data_t *conns
     }
 #endif /* MBEDTLS_SSL_MAX_FRAGMENT_LENGTH */
     QLOGV("  . Loading the CA root certificate and Set ssl config ...");
+
+
 #ifdef MBEDTLS_KEY_EXCHANGE_SOME_PSK_ENABLED
     if (conf->psk_enable == QCM_SSL_PSK_ENABLED)
     {
@@ -825,6 +836,20 @@ static qcm_vtls_result_status_e mbed_connect_step1(qcm_ssl_connect_data_t *conns
 
             if (psk_len > 0)
             {
+#if defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) 
+#if defined(MBEDTLS_SSL_HANDSHAKE_WITH_PSK_ENABLED)
+              psk_ret = mbedtls_ssl_conf_psk(
+                    &backend->config,
+                    (const qosa_uint8_t *)psk_key,
+                    psk_len,
+                    (qosa_uint8_t *)conf->psk_identity,
+                    qosa_strlen(conf->psk_identity)
+                );  
+#else
+             psk_ret = MBEDTLS_ERR_SSL_FEATURE_UNAVAILABLE;
+#endif
+#else
+      
                 psk_ret = mbedtls_ssl_conf_psk(
                     &backend->config,
                     (const qosa_uint8_t *)psk_key,
@@ -832,6 +857,7 @@ static qcm_vtls_result_status_e mbed_connect_step1(qcm_ssl_connect_data_t *conns
                     (qosa_uint8_t *)conf->psk_identity,
                     qosa_strlen(conf->psk_identity)
                 );
+#endif
                 if (psk_ret != 0)
                 {
                     QLOGD("failed mbedtls set psk %d", psk_ret);
@@ -1092,6 +1118,31 @@ static qcm_vtls_result_status_e mbed_connect_step1(qcm_ssl_connect_data_t *conns
         mbedtls_ssl_conf_ciphersuites(&backend->config, mbedtls_ssl_list_ciphersuites());
     }
 
+    if (conf->alpn_name != QOSA_NULL)
+    {
+#if defined(MBEDTLS_SSL_ALPN)
+        int alpn_ret = 0;
+
+        backend->alpn_list[0] = conf->alpn_name;
+        backend->alpn_list[1] = QOSA_NULL;
+        alpn_ret = mbedtls_ssl_conf_alpn_protocols(&backend->config, backend->alpn_list);
+        if (alpn_ret != 0)
+        {
+#ifdef MBEDTLS_ERROR_C
+            mbedtls_strerror(alpn_ret, errorbuf, sizeof(errorbuf));
+#endif
+            QLOGE("mbedTLS: set ALPN failed ret=(-0x%X) %s, name=%s, len=%d", -alpn_ret, errorbuf, conf->alpn_name, qosa_strlen(conf->alpn_name));
+            ret = QCM_VTLS_SSL_INVALID_PARAM_ERR;
+            goto exit;
+        }
+        QLOGI("mbedTLS: ALPN configured name=%s, len=%d", conf->alpn_name, qosa_strlen(conf->alpn_name));
+#else
+        QLOGE("mbedTLS: ALPN configured but MBEDTLS_SSL_ALPN is disabled");
+        ret = QCM_VTLS_SSL_INVALID_PARAM_ERR;
+        goto exit;
+#endif
+    }
+
     if (conf->transport == QCM_SSL_DTLS_PROTOCOL)
     {
         //Set dtls mtu
@@ -1132,8 +1183,8 @@ static qcm_vtls_result_status_e mbed_connect_step1(qcm_ssl_connect_data_t *conns
         if (!hostname || mbedtls_ssl_set_hostname(&backend->ssl, hostname))
         {
             /* mbedtls_ssl_set_hostname() sets the name to use in CN/SAN checks and
-         the name to set in the SNI extension. So even if curl connects to a
-         host specified as an IP address, this function must be used. */
+            the name to set in the SNI extension. So even if curl connects to a
+            host specified as an IP address, this function must be used. */
             QLOGE("Failed to set SNI");
             return QCM_VTLS_SSL_CONNECT_ERR;
         }
@@ -1189,7 +1240,12 @@ exit:
 static qcm_vtls_result_status_e mbed_connect_step2(qcm_ssl_connect_data_t *connssl)
 {
     int                           ret = 0;
+#if defined(MBEDTLS_TIMING_C) && defined(MBEDTLS_SSL_PROTO_DTLS)
     qosa_uint32_t                 fin_ms = 0;
+#endif
+#if defined(MBEDTLS_SSL_ALPN)
+    const char                   *negotiated_alpn = QOSA_NULL;
+#endif
     struct mbed_ssl_backend_data *backend = (struct mbed_ssl_backend_data *)connssl->backend;
 
     //If the IO is a blocking function, this function returns with the result immediately.
@@ -1200,11 +1256,15 @@ static qcm_vtls_result_status_e mbed_connect_step2(qcm_ssl_connect_data_t *conns
         if (connssl->ssl_config.transport == MBEDTLS_SSL_TRANSPORT_DATAGRAM)
         {
 #if defined(MBEDTLS_TIMING_C) && defined(MBEDTLS_SSL_PROTO_DTLS)
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
+            fin_ms = backend->timer.MBEDTLS_PRIVATE(fin_ms);
+#else
             #if defined(CONFIG_QCM_MBEDTLS_4_LIBRARY_FUNC) || defined(CONFIG_QOSA_MBEDTLS3_X_X_LIBRARY_FUNC)
             fin_ms = backend->timer.MBEDTLS_PRIVATE(fin_ms);
             #else /* CONFIG_QCM_MBEDTLS_4_LIBRARY_FUNC */
             fin_ms = backend->timer.fin_ms;
             #endif /* CONFIG_QCM_MBEDTLS_4_LIBRARY_FUNC */
+#endif
             QLOGD("connecting_state %d fin_ms %d", connssl->connecting_state, fin_ms);
 
             if (connssl->connecting_state != QCM_SSL_CONNECT_DONE && qosa_timer_is_running(connssl->dtls_retransmission_timer) == QOSA_FALSE)
@@ -1233,6 +1293,14 @@ static qcm_vtls_result_status_e mbed_connect_step2(qcm_ssl_connect_data_t *conns
     }
 
     QLOGD("mbedTLS: Handshake complete, cipher is %s", mbedtls_ssl_get_ciphersuite(&backend->ssl));
+
+#if defined(MBEDTLS_SSL_ALPN)
+    if (connssl->ssl_config.alpn_name != QOSA_NULL)
+    {
+        negotiated_alpn = mbedtls_ssl_get_alpn_protocol(&backend->ssl);
+        QLOGI("mbedTLS: ALPN negotiated=%s", negotiated_alpn != QOSA_NULL ? negotiated_alpn : "none");
+    }
+#endif
 
     connssl->connecting_state = QCM_SSL_CONNECT_3;
     QLOGV("SSL connected");
@@ -1517,9 +1585,6 @@ static void qcm_mbedtls_close(qcm_ssl_connect_data_t *connssl)
     mbedtls_ssl_free(&backend->ssl);
     mbedtls_ctr_drbg_free(&backend->ctr_drbg);
     mbedtls_entropy_free(&backend->entropy);
-#ifdef MBEDTLS_SSL_PROTO_TLS1_3
-    mbedtls_psa_crypto_free();
-#endif
 }
 
 /**

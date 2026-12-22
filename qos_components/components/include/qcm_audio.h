@@ -17,6 +17,8 @@
 #ifndef __QCM_AUDIO_H__
 #define __QCM_AUDIO_H__
 
+#include "qosa_def.h"
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #include "qosa_audio.h"
 
 /*===========================================================================
@@ -47,7 +49,7 @@ typedef enum
  */
 typedef enum
 {
-    QCM_AUD_TYPE_LOACL,
+    QCM_AUD_TYPE_LOCAL,
     QCM_AUD_TYPE_VOICE
 } qcm_aud_type_e;
 
@@ -63,6 +65,7 @@ typedef struct
     qosa_uint32_t       skip_frams;                       /*!< Number of frame skips (to be discussed if needed?)*/
     qosa_aud_callback_t callback;                         /*!< Callback function*/
     qosa_uint64_t       options;                          /*!< Platform-specific configuration, each platform interprets independently*/
+    qosa_aud_route_e    route;                            /*!< Playback destination: near / far / both*/
 } qosa_aud_file_cfg_t;
 
 /**
@@ -77,6 +80,7 @@ typedef struct
     qosa_aud_fmt_e      format;                           /*!< Stream format*/
     qosa_aud_callback_t callback;                         /*!< Callback function*/
     qosa_uint64_t       options;                          /*!< Platform-specific configuration, each platform interprets independently*/
+    qosa_aud_route_e    route;                            /*!< Recording source: near / far / both*/
 } qosa_aud_rec_file_cfg_t;
 
 /**
@@ -132,7 +136,7 @@ qosa_aud_errcode_e qcm_aud_record_file_stop(qosa_aud_handle_t handle);
  * @return qosa_aud_errcode_e
  *         - Error code, returns 0 for success
  */
-qosa_aud_errcode_e qcm_aud_paly_file_stop(qosa_aud_handle_t handle);
+qosa_aud_errcode_e qcm_aud_play_file_stop(qosa_aud_handle_t handle);
 
 /**
  * @brief Close the audio stream
@@ -198,4 +202,5 @@ qosa_int32_t qcm_aud_stream_write(qosa_aud_handle_t handle, qosa_uint8_t *data, 
  *         - Other error codes: Return corresponding error codes based on the specific operation
  */
 qosa_aud_errcode_e qcm_aud_stream_open(qosa_aud_stream_cfg_t *config, qosa_aud_handle_t *handle);
+#endif
 #endif /* __QCM_AUDIO_H__ */

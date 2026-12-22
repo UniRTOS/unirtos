@@ -21,6 +21,15 @@
 #include "qosa_sys.h"
 #include "qosa_sockets.h"
 
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))   
+typedef enum
+{
+    QOSA_IP_INVALID = 0, /*!< Invalid IP type */
+    QOSA_IP_V4 = 1,    /*!< IPv4 type */
+    QOSA_IP_V6 = 2,    /*!< IPv6 type */
+    QOSA_IP_V4V6 = 3   /*!< IPv4v6 dual stack type */
+} qosa_ip_type_e;
+#endif
 /**
  * @struct qosa_ip_addr_t
  * @brief Used to save IP address status information
@@ -54,6 +63,7 @@ typedef struct qosa_ip_addr qosa_ip_addr_t;
 #define QOSA_IP_ADDR_AF_INET6 10
 #endif
 
+#define qosa_ip_addr_inet_pton(af, src, dst) inet_pton(af, src, dst)
 #define qosa_ip_addr_inet_ntop(ip_vsn, src, dest, size) inet_ntop(ip_vsn, src, dest, size)
 // #define qosa_ip_addr_ntoa(addr) ((addr)->ip_vsn == QOSA_PDP_IPV4) ? inet_ntoa((addr)->apptcpip_ipv4_addr) : inet6_ntoa((addr)->apptcpip_ipv6_addr)
 

@@ -42,7 +42,7 @@ typedef enum
 } qcm_ping_error_e;
 
 /**
- * @struct ping_task_msg_t
+ * @struct qcm_ping_config_type
  * @brief Configuration for sending ping packets
  */
 typedef struct
@@ -51,6 +51,7 @@ typedef struct
     qosa_uint32_t ping_response_time_out; /*!< Wait time for ping response, ms      */
     qosa_uint32_t num_pings;              /*!< Number of times to ping              */
     qosa_uint32_t ttl;                    /*!< Time To Live for the ping packet     */
+    qosa_int8_t   dns_ping_type;          /*!< DNS resolution type for ping operation, 0: IPv4; 1: IPv6; -1: default first result */
 } qcm_ping_config_type;
 
 /**
@@ -134,7 +135,11 @@ typedef void (*qcm_ping_event_cb)(qcm_ping_event_type event_id, qcm_ping_error_e
  *       - Success returns QCM_PING_OK
  *       - Failure returns others
  */
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))   
+qcm_ping_error_e
+qcm_ping_start(const char *host, qcm_ping_config_type *ping_options, qcm_ping_event_cb cb_fcn, void *user_param);
+#else
 qcm_ping_error_e
 qcm_ping_start(qosa_int32_t cid, qosa_int32_t sim_id, const char *host, qcm_ping_config_type *ping_options, qcm_ping_event_cb cb_fcn, void *user_param);
-
+#endif
 #endif /* __QCM_PING_APP_H__ */

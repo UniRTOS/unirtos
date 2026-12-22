@@ -1,6 +1,6 @@
 # CMakeList.txt: CMake project for new_QS SDK
 #
-cmake_minimum_required (VERSION 3.8)
+cmake_minimum_required (VERSION 3.18)
 
 # If supported, enable hot reload for MSVC compiler.
 if (POLICY CMP0141)
@@ -24,6 +24,16 @@ set(UNIRTOS_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(build_project $ENV{build_project})
 # Platform name Unisoc
 set(build_arch $ENV{build_arch})
+function(unirtos_is_wifi_kernel arch output_var)
+    if("${arch}" STREQUAL "bk7258" OR "${arch}" STREQUAL "bk7238" OR "${arch}" STREQUAL "ecr6600")
+        set(${output_var} TRUE PARENT_SCOPE)
+    else()
+        set(${output_var} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
+unirtos_is_wifi_kernel("${build_arch}" UNIRTOS_IS_WIFI_KERNEL)
+
 set(COMPILER_PATH $ENV{COMPILER_PATH})
 # Version name
 set(build_version $ENV{build_version})
@@ -33,7 +43,11 @@ set(MY_LINK_LIBRARIES ${MY_LINK_LIBRARIES})
 set(tools_dir ${CMAKE_CURRENT_SOURCE_DIR}/qos_tools/${build_arch})
 set(build_tasknum $ENV{build_tasknum})
 set(python_local $ENV{UNIRTOS_TOOLCHAIN_PATH})
-set(7Z_EXE ${python_local}/7z/7z.exe)
+if(CMAKE_HOST_WIN32)
+    set(7Z_EXE ${python_local}/7z/7z.exe)
+else()
+    find_program(7Z_EXE 7z REQUIRED)
+endif()
 set(unirtos_csdk_build  $ENV{unirtos_csdk_build})
 if(DEFINED ENV{UNIRTOS_OUTPUT_ROOT} AND NOT "$ENV{UNIRTOS_OUTPUT_ROOT}" STREQUAL "")
     file(TO_CMAKE_PATH "$ENV{UNIRTOS_OUTPUT_ROOT}" UNIRTOS_OUTPUT_ROOT)
@@ -42,14 +56,26 @@ if(DEFINED ENV{UNIRTOS_OUTPUT_ROOT} AND NOT "$ENV{UNIRTOS_OUTPUT_ROOT}" STREQUAL
 else()
     set(UNIRTOS_BUILD_OUT ${UNIRTOS_DIR}/qos_build)
 endif()
+set(OUTPUT_RELEASE_DIR "${UNIRTOS_BUILD_OUT}/release")
 
 set(CMAKE_SYSTEM_NAME           Generic)
 set(CMAKE_SYSTEM_PROCESSOR          ARM)
 # Set cross-compilation tools
-set(CMAKE_C_COMPILER   $ENV{COMPILER_CC})
-set(CMAKE_CXX_COMPILER $ENV{COMPILER_CXX})
+if(CMAKE_HOST_WIN32)
+   set(CMAKE_C_COMPILER   $ENV{COMPILER_CC})
+   set(CMAKE_CXX_COMPILER $ENV{COMPILER_CXX})
+else()
+   string(REGEX REPLACE "\\.exe$" "" CC_NIX "$ENV{COMPILER_CC}")
+   string(REGEX REPLACE "\\.exe$" "" CXX_NIX "$ENV{COMPILER_CXX}")
+   set(CMAKE_C_COMPILER   ${CC_NIX})
+   set(CMAKE_CXX_COMPILER ${CXX_NIX})
+endif()
 set(CMAKE_READELF      $ENV{COMPILER_READELF})
-
+set(CMAKE_OBJCOPY      $ENV{COMPILER_OBJCOPY})
+set(CMAKE_READELF      $ENV{COMPILER_READELF})
+set(CMAKE_NM           $ENV{COMPILER_NM})
+set(CMAKE_OBJDUMP      $ENV{COMPILER_OBJDUMP})
+set(CMAKE_SIZE         $ENV{COMPILER_SIZE})
 # Open detailed compilation information
 set(CMAKE_VERBOSE_MAKEFILE ON)
 
@@ -57,6 +83,10 @@ message("========COMPILER_PATH: ${COMPILER_PATH}")
 message("========CMAKE_C_COMPILER: ${CMAKE_C_COMPILER}")
 message("========CMAKE_CXX_COMPILER: ${CMAKE_CXX_COMPILER}")
 message("========CMAKE_READELF: ${CMAKE_READELF}")
+message("========CMAKE_OBJCOPY: ${CMAKE_OBJCOPY}")
+message("========CMAKE_NM: ${CMAKE_NM}")
+message("========CMAKE_OBJDUMP: ${CMAKE_OBJDUMP}")
+message("========CMAKE_SIZE: ${CMAKE_SIZE}")
 
 # Disable compiler checking, don't detect compiler by compiling a program, cross-compilation cannot successfully compile a program with default compilation parameters
 set(CMAKE_C_COMPILER_FORCED   1)
@@ -76,7 +106,7 @@ if(Python_FOUND)
 else()
     message("Python not found. Use local python env ")
     # If system doesn't have it, use the built-in program
-    set(py_exe ${python_local}/Python38/python.exe)
+    set(py_exe ${python_local}/Python312/python.exe)
 endif()
 
 # Load rule directory
@@ -117,7 +147,7 @@ if(NOT DEFINED UNIRTOS_EXTERNAL_APP_DIR)
         set(UNIRTOS_EXTERNAL_APP_DIR "$ENV{UNIRTOS_EXTERNAL_APP_DIR}")
     endif()
 endif()
-
+message(STATUS "UNIRTOS_EXTERNAL_APP_DIR=$ENV{UNIRTOS_EXTERNAL_APP_DIR}")
 if(NOT DEFINED UNIRTOS_EXTERNAL_APP_NAME)
     if(DEFINED ENV{UNIRTOS_EXTERNAL_APP_NAME} AND NOT "$ENV{UNIRTOS_EXTERNAL_APP_NAME}" STREQUAL "")
         set(UNIRTOS_EXTERNAL_APP_NAME "$ENV{UNIRTOS_EXTERNAL_APP_NAME}")
@@ -250,8 +280,6 @@ function(discover_and_link_external_libraries)
     set(UNIRTOS_EXTERNAL_LIBRARY_TARGETS "${external_library_targets}" PARENT_SCOPE)
 endfunction()
 
-# Discover and configure external libraries early (before they're needed)
-discover_and_link_external_libraries()
 # App storage
 set(BINARY_BIN_DIR ${CMAKE_CURRENT_BINARY_DIR}/bin)
 #demo PATH
@@ -363,10 +391,30 @@ include(${QL_KERNEL_DIR}/${build_arch}/scripts/toolchain.cmake)
 message("build_arch version: ${build_arch}")
 message("build_project version: ${build_project}")
 message("build_project version: ${SRC_CONFIG}")
-message("MODEM_SRC_CONFIG: ${MODEM_SRC_CONFIG}")
+if(NOT UNIRTOS_IS_WIFI_KERNEL)
+    message("MODEM_SRC_CONFIG: ${MODEM_SRC_CONFIG}")
+endif()
 message("SYSTEM_SRC_CONFIG version: ${SYSTEM_SRC_CONFIG}")
 message("CHECK_CONFIG: ${CHECK_CONFIG}")
 
+# Process config files:
+# 1. Generate module capabilities before evaluating platform-dependent defaults.
+if(UNIRTOS_IS_WIFI_KERNEL)
+    execute_process(
+        COMMAND ${py_exe} ${tools_dir}/python/merge_files.py ${SYSTEM_SRC_CONFIG} ${CUSTOMER_SRC_CONFIG} ${CHECK_CONFIG}
+        WORKING_DIRECTORY ${UNIRTOS_DIR}
+        RESULT_VARIABLE MERGE_CHECK_CONFIG_RET
+    )
+else()
+    execute_process(
+        COMMAND ${py_exe} ${tools_dir}/python/merge_files.py ${SYSTEM_SRC_CONFIG} ${MODEM_SRC_CONFIG} ${CHECK_CONFIG}
+        WORKING_DIRECTORY ${UNIRTOS_DIR}
+        RESULT_VARIABLE MERGE_CHECK_CONFIG_RET
+    )
+endif()
+if(NOT MERGE_CHECK_CONFIG_RET EQUAL 0)
+    message(FATAL_ERROR "Failed to generate check.config from system/customer/modem config files")
+endif()
 
 # Bootstrap root .config from Kconfig defaults when it is missing or empty.
 set(BOOTSTRAP_ROOT_CONFIG OFF)
@@ -382,7 +430,8 @@ endif()
 if(BOOTSTRAP_ROOT_CONFIG)
     message("Root .config missing or empty, generating default config from Kconfig")
     execute_process(
-        COMMAND ${py_exe} ${tools_dir}/python/gen_default_config.py --kconfig ${CMAKE_CURRENT_SOURCE_DIR}/Kconfig --output ${SRC_CONFIG}
+        COMMAND "${py_exe}" "${tools_dir}/python/gen_default_config.py" --kconfig "${CMAKE_CURRENT_SOURCE_DIR}/Kconfig" --output "${SRC_CONFIG}"
+            --capability-config "${CHECK_CONFIG}"
         WORKING_DIRECTORY ${UNIRTOS_DIR}
         RESULT_VARIABLE GEN_DEFAULT_CONFIG_RET
         OUTPUT_VARIABLE GEN_DEFAULT_CONFIG_STDOUT
@@ -397,17 +446,6 @@ if(BOOTSTRAP_ROOT_CONFIG)
     if(NOT GEN_DEFAULT_CONFIG_RET EQUAL 0)
         message(FATAL_ERROR "Failed to generate default root .config from Kconfig defaults")
     endif()
-endif()
-
-# Process config files:
-# 1. Merge system.config and modem.config to generate capability check.config
-execute_process(
-    COMMAND ${py_exe} ${tools_dir}/python/merge_files.py ${SYSTEM_SRC_CONFIG} ${MODEM_SRC_CONFIG} ${CHECK_CONFIG}
-    WORKING_DIRECTORY ${UNIRTOS_DIR}
-    RESULT_VARIABLE MERGE_CHECK_CONFIG_RET
-)
-if(NOT MERGE_CHECK_CONFIG_RET EQUAL 0)
-    message(FATAL_ERROR "Failed to generate check.config from system/modem config files")
 endif()
 
 # 2. Initialize build-time effective.config from root .config directly,
@@ -446,7 +484,23 @@ foreach(external_app_depend_config ${EXTERNAL_APP_DEPEND_CONFIGS})
     endif()
 endforeach()
 
-# 3. Check effective.config is within check.config capability range
+# 3. Resolve the actual platform and existing AT dependencies in the build copy.
+# Leave the app config and unrelated raw requests untouched.
+set(TARGET_CMAKE ${BINARY_TOP_DIR}/target.cmake)
+execute_process(
+    COMMAND "${py_exe}" "${tools_dir}/python/cmakeconfig.py" "${EFFECTIVE_CONFIG}" "${TARGET_CMAKE}"
+        --capability-config "${CHECK_CONFIG}" --resolved-config "${EFFECTIVE_CONFIG}"
+    WORKING_DIRECTORY ${UNIRTOS_DIR}
+    RESULT_VARIABLE RESOLVE_PLATFORM_CONFIG_RET
+)
+if(NOT RESOLVE_PLATFORM_CONFIG_RET EQUAL 0)
+    message(FATAL_ERROR "Failed to resolve platform/AT Kconfig dependencies")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    ${tools_dir}/python/cmakeconfig.py
+)
+
+# Check effective.config is within check.config capability range.
 execute_process(
     COMMAND ${py_exe} ${tools_dir}/python/check_config_cap.py ${CHECK_CONFIG} ${EFFECTIVE_CONFIG}
     WORKING_DIRECTORY ${UNIRTOS_DIR}
@@ -475,16 +529,29 @@ if(NOT COPY_TARGET_CONFIG_RET EQUAL 0)
 endif()
 
 # Monitor file changes, if files change, rebuild file files during cmake generation
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${EFFECTIVE_CONFIG}
-    ${TARGET_CONFIG}
-    ${CHECK_CONFIG}
-    ${SRC_CONFIG}
-    ${SYSTEM_SRC_CONFIG}
-    ${MODEM_SRC_CONFIG}
-    ${SELECTED_APP_DEMO_CONFIGURE_DEPENDS}
-    ${EXTERNAL_APP_DEPEND_CONFIGS}
-)
+if(UNIRTOS_IS_WIFI_KERNEL)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        ${EFFECTIVE_CONFIG}
+        ${TARGET_CONFIG}
+        ${CHECK_CONFIG}
+        ${SRC_CONFIG}
+        ${SYSTEM_SRC_CONFIG}
+        ${CUSTOMER_SRC_CONFIG}
+        ${SELECTED_APP_DEMO_CONFIGURE_DEPENDS}
+        ${EXTERNAL_APP_DEPEND_CONFIGS}
+    )
+else()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        ${EFFECTIVE_CONFIG}
+        ${TARGET_CONFIG}
+        ${CHECK_CONFIG}
+        ${SRC_CONFIG}
+        ${SYSTEM_SRC_CONFIG}
+        ${MODEM_SRC_CONFIG}
+        ${SELECTED_APP_DEMO_CONFIGURE_DEPENDS}
+        ${EXTERNAL_APP_DEPEND_CONFIGS}
+    )
+endif()
 set(KCONFIG_DEP ${BINARY_TOP_DIR}/kconfig_dep.cmake)
 execute_process(
     COMMAND ${py_exe} ${tools_dir}/python/cmakedep.py ${KCONFIG_DEP}
@@ -492,13 +559,15 @@ execute_process(
 )
 include(${KCONFIG_DEP})
 
-# Generate unified target.cmake from target.config according to dependencies in root directory kconfig files, and load into cmake environment
-set(TARGET_CMAKE ${BINARY_TOP_DIR}/target.cmake)
-execute_process(
-    COMMAND ${py_exe} ${tools_dir}/python/cmakeconfig.py ${TARGET_CONFIG} ${TARGET_CMAKE}
-    WORKING_DIRECTORY ${UNIRTOS_DIR}
-)
+# Load the dependency result only after capability validation has passed.
 include(${TARGET_CMAKE})
+
+# A04 renamed GL to GLOBAL. Keep both generated-header templates compatible
+# while old project modem.config fragments are migrated to the canonical name.
+if(CONFIG_QOSA_OPER_GL_AREA OR CONFIG_QOSA_OPER_GLOBAL_AREA)
+    set(CONFIG_QOSA_OPER_GLOBAL_AREA ON)
+    set(CONFIG_QOSA_OPER_GL_AREA ON)
+endif()
 
 # Later generate unirtos_version.h file and put it in bat script to generate
 # Get current date and time, generate unirtos_version.h file
@@ -515,7 +584,13 @@ configure_file(${QL_COMPONENTS_DIR}/components/include/qcm_proj_config.h.in ${ou
 configure_file(${QL_DEMO_DIR}/include/unirtos_apps_config.h.in ${out_inc_dir}/unirtos_apps_config.h)
 if(CONFIG_QAPP_UNIRTOS_STD_FUNC)
     configure_file(${QL_DEMO_DIR}/unirtos_std/inc/unirtos_atcmd_cfg.h.in ${out_inc_dir}/unirtos_atcmd_cfg.h)
+    if(CONFIG_QOSA_OEM_DL_FUNC)
+        configure_file(${QL_DEMO_DIR}/unirtos_std_gw/inc/unirtos_atcmd_gw_cfg.h.in ${out_inc_dir}/unirtos_atcmd_gw_cfg.h)
+    endif()
 endif()
+
+# Add build version macro definition for firmware versioning
+add_definitions(-DQOSA_FIRMWARE_VERSION="${build_version}")
 
 # Load public .h header file paths needed during compilation
 include_directories(${BINARY_TOP_DIR})
@@ -532,12 +607,18 @@ include_directories(${QL_COMPONENTS_DIR}/system/rt_drivers/serial)
 include_directories(${QL_COMPONENTS_DIR}/system/fota)
 include_directories(${QL_COMPONENTS_DIR}/system/ftm)
 include_directories(${QL_COMPONENTS_DIR}/system/hal)
+if(UNIRTOS_IS_WIFI_KERNEL)
+    include_directories(${QL_COMPONENTS_DIR}/system/wlan)
+    include_directories(${QL_COMPONENTS_DIR}/system/wifiscan)
+else()   
+    include_directories(${QL_COMPONENTS_DIR}/system/modem/internal_inc)
+    include_directories(${QL_COMPONENTS_DIR}/system/modem/port/inc)
+endif()
 include_directories(${QL_COMPONENTS_DIR}/system/modem/include)
-include_directories(${QL_COMPONENTS_DIR}/system/modem/internal_inc)
-include_directories(${QL_COMPONENTS_DIR}/system/modem/port/inc)
 include_directories(${QL_COMPONENTS_DIR}/system/nvm)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/cJSON)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/event_notify)
+include_directories(${QL_COMPONENTS_DIR}/system/public_comp/mifi)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/link_list)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/buffer_block)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/watermark)
@@ -546,17 +627,128 @@ include_directories(${QL_COMPONENTS_DIR}/system/socket)
 include_directories(${QL_COMPONENTS_DIR}/system/startup)
 include_directories(${QL_COMPONENTS_DIR}/system/urc)
 include_directories(${QL_COMPONENTS_DIR}/system/vfs)
+include_directories(${QL_COMPONENTS_DIR}/system/cmux)
 include_directories(${QL_COMPONENTS_DIR}/system/wifiscan)
+include_directories(${QL_COMPONENTS_DIR}/system/cli)
 include_directories(${QL_COMPONENTS_DIR}/system/ppp/interface)
 include_directories(${QL_COMPONENTS_DIR}/system/sys_callbacks)
 include_directories(${QL_COMPONENTS_DIR}/components/include)
-include_directories(${QL_COMPONENTS_DIR}/components/vtls/public)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/led)
 include_directories(${QL_COMPONENTS_DIR}/system/public_comp/license)
 include_directories(${QL_COMPONENTS_DIR}/system/cam)
 include_directories(${QL_COMPONENTS_DIR}/system/secboot)
 include_directories(${QL_COMPONENTS_DIR}/system/vsim_adapt)
+include_directories(${QL_COMPONENTS_DIR}/system/version)
+include_directories(${QL_COMPONENTS_DIR}/system/open_service)
+include_directories(${QL_COMPONENTS_DIR}/system/lan)
+include_directories(${QL_COMPONENTS_DIR}/system/flash)
+include_directories(${QL_COMPONENTS_DIR}/system/wifi)
 include_directories(${QL_DEMO_DIR}/app_init)
+if(UNIRTOS_IS_WIFI_KERNEL)
+    include_directories(${QL_KERNEL_DIR}/${build_arch}/arch_prj/ql_components/unirtos/app_start)
+    include_directories(${QL_KERNEL_DIR}/${build_arch}/arch_prj/ql_components/unirtos/generated)
+    include_directories(${QL_KERNEL_DIR}/${build_arch}/arch_prj/ql_components/unirtos/system/vfs)
+endif()
+# Conditional include paths for menuconfig-driven component targets (global scope)
+# Auto-generated from all CONFIG_QCM_* symbols defined in kernel.cmake and qos_components/components/CMakeLists.txt
+if(CONFIG_QCM_FILE_API_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_file/public)
+endif()
+if(CONFIG_QCM_SOCKET_ADP_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/socket/socket_adapter/public)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/socket/public)
+endif()
+if(CONFIG_QCM_VTLS_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/vtls/public)
+endif()
+if(CONFIG_QCM_QURL_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qurl/include)
+endif()
+if(CONFIG_QCM_UTILS_BASE64_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/utils/base64/public)
+endif()
+if(CONFIG_QCM_UTILS_TLV_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/utils/tlv/public)
+endif()
+if(CONFIG_QCM_UTILS_UTF8_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/utils/utf8/public)
+endif()
+if(CONFIG_QCM_UTILS_UTILS_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/utils/utils/public)
+endif()
+if(CONFIG_QCM_MMS_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_mms/public)
+endif()
+if(CONFIG_QCM_MQTT_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_mqtt/public)
+endif()
+if(CONFIG_QCM_NTP_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_ntp/public)
+endif()
+if(CONFIG_QCM_PING_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/ping/public)
+endif()
+if(CONFIG_QCM_URC_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_urc/public)
+endif()
+if(CONFIG_QCM_WEBSOCKET_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_websocket/public)
+endif()
+if(CONFIG_QCM_LBS_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_lbs/public)
+endif()
+if(CONFIG_QCM_VIRT_AT_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_virt_at/public)
+endif()
+if(CONFIG_QCM_SPI_NOR_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_spi_nor/public)
+endif()
+if(CONFIG_QCM_COAP_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/coap/public)
+endif()
+if(CONFIG_QCM_COAP_API_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_coap/public)
+endif()
+if(CONFIG_QCM_LWM2M_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/lwm2m/public)
+endif()
+if(CONFIG_QCM_LWM2M_FOTA_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/lwm2m_fota/public)
+endif()
+if(CONFIG_QCM_SBFOTA_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_sbfota/public)
+endif()
+if(CONFIG_QCM_DMHTTP_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_dmhttp/public)
+endif()
+if(CONFIG_QCM_AUDIO_STREAM_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_audio/public)
+endif()
+if(CONFIG_QCM_AUDIO_MP3_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_mp3_dec/public)
+endif()
+if(CONFIG_QCM_AUDIO_AMR_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_amr/public)
+endif()
+if(CONFIG_QCM_QVSIM_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qvsim/public)
+endif()
+if(CONFIG_QCM_MBEDTLS_LIBRARY_FUNC)
+    if(CONFIG_QCM_MBEDTLS_4_LIBRARY_FUNC)
+        include_directories(${UNIRTOS_COMPONENTS_DIR}/mbedtls/mbedtls4/include)
+    else()
+        include_directories(${UNIRTOS_COMPONENTS_DIR}/mbedtls/mbedtls2/include)
+    endif()
+endif()
+if(CONFIG_QCM_UART_LOG_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_uart_log)
+endif()
+if(CONFIG_QCM_UTILS_XMODEM_FUNC)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/utils/xmodem/public)
+endif()
+if(CONFIG_QCM_MONGOOS_LIB)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/mongoos-7.10/public)
+endif()
 
 # Conditional include paths for menuconfig-driven component targets (global scope)
 # Auto-generated from all CONFIG_QCM_* symbols defined in kernel.cmake and qos_components/components/CMakeLists.txt
@@ -695,54 +887,66 @@ add_subdirectory_if_exist(qos_applications)
 set(target all_apps_libs)
 set(all_apps_libs_out ${out_unir_lib_dir}/all_apps_libs.ld)
 get_property(apps_libraries GLOBAL PROPERTY apps_libraries)
+
+
 get_property(firmware_link_libraries GLOBAL PROPERTY firmware_link_libraries)
 set(all_app_side_libraries ${apps_libraries} ${firmware_link_libraries})
 message(STATUS "[firmware-link] app libraries: ${apps_libraries}")
 message(STATUS "[firmware-link] external firmware libraries: ${firmware_link_libraries}")
+
+
 # Use python script to aggregate global libs together
 add_custom_command(OUTPUT ${all_apps_libs_out}
     COMMAND ${py_exe} ${tools_dir}/python/groupgen.py --base ${BINARY_TOP_DIR} ${all_apps_libs_out} ${all_app_side_libraries}
     DEPENDS ${groupgen_py} ${all_app_side_libraries}
     WORKING_DIRECTORY ${BINARY_TOP_DIR}
 )
+
 add_custom_target(build_${target} DEPENDS ${all_apps_libs_out})
 add_library(${target} STATIC IMPORTED GLOBAL)
 set_target_properties(${target} PROPERTIES IMPORTED_LOCATION ${all_apps_libs_out})
 add_dependencies(${target} build_${target})
 
 #message("build link ----------------------MY_LINK_LIBRARIES=${MY_LINK_LIBRARIES}")
-
-target_link_libraries(ap_application PRIVATE -Wl,--whole-archive all_apps_libs -Wl,--no-whole-archive)
-# Unify the collection of all libraries that need to be linked.
-set(virt_libs "${CMAKE_CURRENT_SOURCE_DIR}/qos_kernel/${chip}/com_libs/libvirt_func.a")
-if(components_libraries)
-    set(ALL_LIBRARIES ${MY_LINK_LIBRARIES} ${components_libraries} ${virt_libs})
+if(UNIRTOS_IS_WIFI_KERNEL)
+    target_link_libraries(app PRIVATE -Wl,--whole-archive all_apps_libs -Wl,--no-whole-archive)
+    set(ALL_LIBRARIES ${MY_LINK_LIBRARIES})
+    if(components_libraries)
+        list(APPEND ALL_LIBRARIES ${components_libraries})
+    endif()
+    
+    build_and_pack_firmware()
 else()
-    set(ALL_LIBRARIES ${MY_LINK_LIBRARIES} ${virt_libs})
+    target_link_libraries(ap_application PRIVATE -Wl,--whole-archive all_apps_libs -Wl,--no-whole-archive)
+
+    set(virt_libs "${CMAKE_CURRENT_SOURCE_DIR}/qos_kernel/${chip}/com_libs/libvirt_func.a")
+    if(components_libraries)
+        set(ALL_LIBRARIES ${MY_LINK_LIBRARIES} ${components_libraries} ${virt_libs})
+    else()
+        set(ALL_LIBRARIES ${MY_LINK_LIBRARIES} ${virt_libs})
+    endif()
+
+    # This needs to be modified to search for the lib library in a loop to avoid undefined references during linking.
+
+    target_link_libraries(ap_application  PRIVATE -Wl,--start-group ${ALL_LIBRARIES} -Wl,--end-group)
+
+    add_custom_target(app_pac ALL)
+    # Each platform adds corresponding functions
+    # Copy ld file to specified location
+    ldscript_copy(ap_application EXCLUDE_FROM_ALL ${ARGN} OUTPUT_DIR ${BINARY_BIN_DIR})
+    # Generate app
+    add_appimg(${target} EXCLUDE_FROM_ALL ${ARGN} OUTPUT_DIR ${BINARY_BIN_DIR})
+    # Package
+    pack_firmware(${target} EXCLUDE_FROM_ALL ${ARGN} OUTPUT_DIR ${FIRMWARE_DIR})
+
+    # Print Flash and RAM usage
+    if(NOT CMAKE_SIZE)
+        set(CMAKE_SIZE "${COMPILER_PATH}/bin/arm-none-eabi-size")
+    endif()
+
+    add_custom_command(TARGET ap_application POST_BUILD
+        COMMAND ${CMAKE_SIZE} $<TARGET_FILE:ap_application>
+        COMMENT "Flash and RAM usage for ap_application:"
+    )
 endif()
-
-
-# This needs to be modified to search for the lib library in a loop to avoid undefined references during linking.
-target_link_libraries(ap_application  PRIVATE -Wl,--start-group ${ALL_LIBRARIES} -Wl,--end-group)
-
-
-add_custom_target(app_pac ALL)
-# Each platform adds corresponding functions
-# Copy ld file to specified location
-ldscript_copy(ap_application EXCLUDE_FROM_ALL ${ARGN} OUTPUT_DIR ${BINARY_BIN_DIR})
-# Generate app
-add_appimg(${target} EXCLUDE_FROM_ALL ${ARGN} OUTPUT_DIR ${BINARY_BIN_DIR})
-# Package
-pack_firmware(${target} EXCLUDE_FROM_ALL ${ARGN} OUTPUT_DIR ${FIRMWARE_DIR})
-
-# Print Flash and RAM usage
-if(NOT CMAKE_SIZE)
-    set(CMAKE_SIZE "${COMPILER_PATH}/bin/arm-none-eabi-size")
-endif()
-
-add_custom_command(TARGET ap_application POST_BUILD
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:ap_application>
-    COMMENT "Flash and RAM usage for ap_application:"
-)
-
 endif()

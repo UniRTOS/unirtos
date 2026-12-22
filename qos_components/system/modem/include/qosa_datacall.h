@@ -18,6 +18,7 @@
 #define __QOSA_DATACALL_H__
 
 #include "qosa_def.h"
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #include "qosa_datacall_config.h"
 #include "qosa_modem.h"
 #include "qosa_ip_addr.h"
@@ -425,6 +426,21 @@ typedef struct
     qosa_uint8_t                pdpid; /*!< PDPID */
     qosa_datacall_pdp_act_opt_e opt;   /*!< Activation or deactivation */
 } qosa_datacall_act_event_t;
+
+/**
+ * @struct qosa_datacall_secondary_pdp_act_event_t
+ * @brief Secondary PDP activation or deactivation event reporting parameters (caused by calling activation or deactivation API interface) -- corresponding event: QOSA_EVENT_NET_SECONDARY_PDP_ACT
+ *
+ */
+typedef struct
+{
+    qosa_uint8_t                simid; /*!< SIM card ID */
+    qosa_uint8_t                pdpid; /*!< PDPID */
+    qosa_datacall_pdp_act_opt_e opt;   /*!< Activation or deactivation */
+    qosa_uint8_t                pcid;  /*!< secondary_pdp ID */
+    qosa_uint8_t                cause; /*!< 1 ME cause, 0 NW cause */
+} qosa_datacall_secondary_pdp_act_event_t;
+
 /*-------------------------------------- pa --------------------------------------*/
 
 /*-------------------------------------- cnf --------------------------------------*/
@@ -880,4 +896,5 @@ qosa_datacall_errno_e qosa_datacall_set_pdpreact_mode(qosa_uint8_t simid, qosa_b
  *       - Returns other values on failure
  */
 qosa_datacall_errno_e qosa_datacall_get_pdpreact_mode(qosa_uint8_t simid, qosa_bool_t *enable);
+#endif//!(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #endif /* __QOSA_DATACALL_H__ */

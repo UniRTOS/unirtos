@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import shutil
+import subprocess
 
 from unirtos_common import (
     ARM_ARCH_LIST,
@@ -56,6 +57,7 @@ class BuildConfig:
 def resolve_output_root() -> Path:
     """Resolve output root directory (prefer external app dir when provided)."""
     external_app_dir = os.environ.get("UNIRTOS_EXTERNAL_APP_DIR", "").strip()
+    print(f"external_app_dir: {external_app_dir}")
     if external_app_dir:
         external_root = Path(external_app_dir).expanduser().resolve()
         external_root.mkdir(parents=True, exist_ok=True)
@@ -69,9 +71,9 @@ def print_make_usage():
     print("  unirtos.exe make --project <project> --version <version> [--type all|app] [--operation new|r] [--jobs N]")
     print("")
     print("Notes:")
-    print("  default type is all; default operation is new")
-    print("  app path is verified in the current environment")
-    print("  all path is implemented but not validated in the current environment")
+    print("  default type is app; default operation is r")
+    print("  A04 EC718 platform and application compilation await user validation")
+    print("  EC718 all builds must run in the separate complete producer, not this lightweight SDK")
     print("")
     print("Examples:")
     print("  unirtos.exe make EC800ZCN_LA EC800ZCNLA0E423_BETA000034")
@@ -169,7 +171,7 @@ def build_environment(toolchain_root: Path, config: BuildConfig, arch: str):
         str(toolchain_root / "make"),
         str(toolchain_root / "ninja-win-1.12.1"),
         str(toolchain_root / "cmake-3.28.0" / "bin"),
-        str(toolchain_root / "Python38"),
+        str(toolchain_root / "Python312"),
         str(toolchain_root / "Git"),
         str(toolchain_root / "Git" / "bin"),
         str(toolchain_root / "Git" / "usr" / "bin"),
@@ -177,10 +179,20 @@ def build_environment(toolchain_root: Path, config: BuildConfig, arch: str):
 
     if arch not in ARM_ARCH_LIST:
         raise BuildError(f"unsupported build arch: {arch}", EXIT_PROJECT_ERROR)
-
-    compiler_path = f"{toolchain_root_posix}/gcc-arm-none-eabi-10.2.1"
-    compiler_bin = f"{compiler_path}/bin"
-    path_entries.append(str(toolchain_root / "gcc-arm-none-eabi-10.2.1" / "bin"))
+        
+    if arch == "ecr6600":
+        compiler_path = f"{toolchain_root_posix}/nds32le-elf-mculib-v3s-win"
+        compiler_bin = f"{compiler_path}/bin"
+        path_entries.append(str(toolchain_root / "nds32le-elf-mculib-v3s-win" / "bin"))
+    elif arch == "bk7258" or arch == "bk7238":
+        compiler_path = f"{toolchain_root_posix}/gcc-arm-none-eabi-10.3-2021.10-win32"
+        compiler_bin = f"{compiler_path}/bin"    
+        path_entries.append(str(toolchain_root / "gcc-arm-none-eabi-10.3-2021.10-win32" / "bin"))
+    else:
+        compiler_path = f"{toolchain_root_posix}/gcc-arm-none-eabi-10.2.1"
+        compiler_bin = f"{compiler_path}/bin"
+        path_entries.append(str(toolchain_root / "gcc-arm-none-eabi-10.2.1" / "bin"))
+    
     env["PATH"] = os.pathsep.join(path_entries + [env.get("PATH", "")])
 
     env["CMAKE_SYSTEM_NAME"] = "Generic"
@@ -191,27 +203,46 @@ def build_environment(toolchain_root: Path, config: BuildConfig, arch: str):
     env["build_version"] = config.version
     env["build_tasknum"] = config.build_tasknum
     env["COMPILER_PATH"] = compiler_path
-    env["COMPILER_AS"] = f"{compiler_bin}/arm-none-eabi-as.exe"
-    env["COMPILER_CC"] = f"{compiler_bin}/arm-none-eabi-gcc.exe"
-    env["COMPILER_CXX"] = f"{compiler_bin}/arm-none-eabi-g++.exe"
-    env["COMPILER_AR"] = f"{compiler_bin}/arm-none-eabi-ar.exe"
-    env["COMPILER_LD"] = f"{compiler_bin}/arm-none-eabi-ld.exe"
-    env["COMPILER_OBJCOPY"] = f"{compiler_bin}/arm-none-eabi-objcopy.exe"
-    env["COMPILER_SIZE"] = f"{compiler_bin}/arm-none-eabi-size.exe"
-    env["COMPILER_STRIP"] = f"{compiler_bin}/arm-none-eabi-strip.exe"
-    env["COMPILER_GDB"] = f"{compiler_bin}/arm-none-eabi-gdb.exe"
-    env["COMPILER_OBJDUMP"] = f"{compiler_bin}/arm-none-eabi-objdump.exe"
-    env["COMPILER_READELF"] = f"{compiler_bin}/arm-none-eabi-readelf.exe"
+    if arch == "ecr6600":
+        env["COMPILER_AS"] = f"{compiler_bin}/nds32le-elf-as.exe"
+        env["COMPILER_CC"] = f"{compiler_bin}/nds32le-elf-gcc.exe"
+        env["COMPILER_CXX"] = f"{compiler_bin}/nds32le-elf-g++.exe"
+        env["COMPILER_AR"] = f"{compiler_bin}/nds32le-elf-ar.exe"
+        env["COMPILER_LD"] = f"{compiler_bin}/nds32le-elf-ld.exe"
+        env["COMPILER_OBJCOPY"] = f"{compiler_bin}/nds32le-elf-objcopy.exe"
+        env["COMPILER_SIZE"] = f"{compiler_bin}/nds32le-elf-size.exe"
+        env["COMPILER_STRIP"] = f"{compiler_bin}/nds32le-elf-strip.exe"
+        env["COMPILER_GDB"] = f"{compiler_bin}/nds32le-elf-gdb.exe"
+        env["COMPILER_OBJDUMP"] = f"{compiler_bin}/nds32le-elf-objdump.exe"
+        env["COMPILER_READELF"] = f"{compiler_bin}/nds32le-elf-readelf.exe"
+        env["COMPILER_NM"] = f"{compiler_bin}/nds32le-elf-nm.exe"
+    else:
+        env["COMPILER_AS"] = f"{compiler_bin}/arm-none-eabi-as.exe"
+        env["COMPILER_CC"] = f"{compiler_bin}/arm-none-eabi-gcc.exe"
+        env["COMPILER_CXX"] = f"{compiler_bin}/arm-none-eabi-g++.exe"
+        env["COMPILER_AR"] = f"{compiler_bin}/arm-none-eabi-ar.exe"
+        env["COMPILER_LD"] = f"{compiler_bin}/arm-none-eabi-ld.exe"
+        env["COMPILER_OBJCOPY"] = f"{compiler_bin}/arm-none-eabi-objcopy.exe"
+        env["COMPILER_SIZE"] = f"{compiler_bin}/arm-none-eabi-size.exe"
+        env["COMPILER_STRIP"] = f"{compiler_bin}/arm-none-eabi-strip.exe"
+        env["COMPILER_GDB"] = f"{compiler_bin}/arm-none-eabi-gdb.exe"
+        env["COMPILER_OBJDUMP"] = f"{compiler_bin}/arm-none-eabi-objdump.exe"
+        env["COMPILER_READELF"] = f"{compiler_bin}/arm-none-eabi-readelf.exe"
+        env["COMPILER_NM"] = f"{compiler_bin}/arm-none-eabi-nm.exe"
+
     return env
 
 
 def clean_for_new(output_root: Path):
     current_build_dir = build_dir(output_root)
     current_output_dir = output_dir(output_root)
+    root_config = sdk_root() / ".config"
     if current_build_dir.exists():
         shutil.rmtree(current_build_dir)
     if current_output_dir.exists():
         shutil.rmtree(current_output_dir)
+    if root_config.exists():
+        root_config.unlink()
 
 
 def ensure_gccout_for_app(sdk_root_path: Path, output_root: Path, arch: str, project: str, toolchain_root: Path):
@@ -342,6 +373,7 @@ def run_cmake_and_ninja(source_root: Path, output_root: Path, env, toolchain_roo
         f"-DPython_EXECUTABLE={python_exe}",
     ]
     if ext_app_dir:
+        print(f"ext_app_dir: {ext_app_dir}")
         cmake_cmd.append(f"-DUNIRTOS_EXTERNAL_APP_DIR={ext_app_dir}")
     if ext_app_name:
         cmake_cmd.append(f"-DUNIRTOS_EXTERNAL_APP_NAME={ext_app_name}")
@@ -381,14 +413,22 @@ def handle_make(args):
         return 0
 
     source_root = sdk_root()
+    arch = resolve_build_arch(source_root, config.project)
+    if arch == "eigen_718" and config.build_type != "app":
+        raise BuildError(
+            "This is the A04 EC718 lightweight SDK. Run the complete private producer first; "
+            "see A04_BUILD_GUIDE.md. Platform production sources are intentionally absent here.",
+            EXIT_PREREQUISITE_ERROR,
+        )
+    info(f"resolved build arch: {arch}")
     output_root = resolve_output_root()
     external_app_mode = bool(os.environ.get("UNIRTOS_EXTERNAL_APP_DIR", "").strip())
     toolchain_root = resolve_toolchain_root()
     python_exe = resolve_python(toolchain_root)
-    arch = resolve_build_arch(source_root, config.project)
+    
     env = build_environment(toolchain_root, config, arch)
     env["UNIRTOS_OUTPUT_ROOT"] = str(output_root)
-
+    use_virtual_drive = os.name == "nt" and arch == "bk7258"
     print_summary(config, arch, toolchain_root, source_root, output_root)
 
     if external_app_mode and config.build_type != "app":
@@ -400,21 +440,46 @@ def handle_make(args):
     if config.build_type == "all":
         info("warning: all path is implemented but not validated in the current environment")
     else:
-        info("using verified app build path")
+        info("using app-only build path (A04 compilation awaits user validation)")
 
     # new does a clean build; r keeps the build tree when the cache is still reusable.
     if config.operation == "new":
         clean_for_new(output_root)
-    else:
+    elif not use_virtual_drive:
         ensure_compatible_build_cache(source_root, output_root)
 
     # all first prepares platform-side artifacts; app reuses or restores gccout prereq.
     if config.build_type == "all":
         run_platform_build(source_root, config, arch, python_exe)
-    else:
+    elif arch not in {"bk7258", "bk7238", "ecr6600"}:
         ensure_gccout_for_app(source_root, output_root, arch, config.project, toolchain_root)
+    if use_virtual_drive:
+        import ctypes
 
-    run_cmake_and_ninja(source_root, output_root, env, toolchain_root, python_exe)
+        used_drives = ctypes.windll.kernel32.GetLogicalDrives()
+        drive = next((f"{letter}:" for letter in "ZYXWVUTSRQPONMLKJIHGFED"
+                      if not used_drives & (1 << (ord(letter) - ord("A")))), None)
+        if drive is None:
+            raise BuildError("no free drive letter available for the build", EXIT_CMAKE_ERROR)
+
+        subst = str(Path(os.environ["SystemRoot"]) / "System32" / "subst.exe")
+        result = subprocess.run([subst, drive, str(source_root)], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise BuildError(f"failed to map {drive}: {result.stderr.strip()}", EXIT_CMAKE_ERROR)
+        try:
+            virtual_root = Path(drive + "\\")
+            virtual_output_root = virtual_root if output_root == source_root else output_root
+            if config.operation != "new":
+                ensure_compatible_build_cache(virtual_root, virtual_output_root)
+            env["UNIRTOS_OUTPUT_ROOT"] = str(virtual_output_root)
+            info(f"building from virtual drive {drive} ({source_root})")
+            run_cmake_and_ninja(virtual_root, virtual_output_root, env, toolchain_root, python_exe)
+        finally:
+            result = subprocess.run([subst, drive, "/d"], capture_output=True, text=True)
+            if result.returncode != 0:
+                info(f"warning: failed to remove virtual drive {drive}: {result.stderr.strip()}")
+    else:
+        run_cmake_and_ninja(source_root, output_root, env, toolchain_root, python_exe)
 
     info("build succeeded")
     print(f"[unirtos make] project : {config.project}")

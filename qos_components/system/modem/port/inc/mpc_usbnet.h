@@ -17,7 +17,7 @@
 #define __MPC_USBNET__H__
 
 #include "mpc.h"
-
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #include "qosa_usbnet.h"
 
 /**
@@ -82,6 +82,24 @@ int mpc_usbnet_set_nat_mode(qosa_uint8_t simid, qosa_bool_t nat_mode, qosa_uint3
  * @return int
  */
 int mpc_usbnet_get_nat_mode(qosa_uint8_t simid, qosa_bool_t *nat_mode, qosa_uint32_t *cid);
+
+/**
+ * @brief Set USBNET RI mode
+ *
+ * @param[in] ri_mode
+ *          - RI mode enable, 0 disable, 1 enable
+ * @return int
+ */
+int mpc_usbnet_set_usbnet_ri_mode(qosa_bool_t ri_mode);
+
+/**
+ * @brief Get USBNET RI mode configuration
+ *
+ * @param[out] ri_mode
+ *          - RI mode enable, 0 disable, 1 enable
+ * @return int
+ */
+int mpc_usbnet_get_usbnet_ri_mode(qosa_bool_t *ri_mode);
 
 /**
  * @brief Set USBNET application protocol, such as ECM, MBIM, RNDIS, NCM
@@ -193,5 +211,5 @@ int mpc_datacall_get_qdmz(qosa_uint8_t ip_ver, qosa_usbnet_qdmz_cfg_t* cfg);
  * @return int
  */
 int mpc_datacall_set_qdmz(qosa_qdmz_global_cfg_t cfg);
-
+#endif// !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #endif /* __MPC_USBNET__H__ */

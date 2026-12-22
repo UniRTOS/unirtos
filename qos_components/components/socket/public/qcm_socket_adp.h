@@ -18,6 +18,9 @@
 #include "qcm_proj_config.h"
 #include "qosa_def.h"
 #include "qosa_sys.h"
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+#include "qosa_ip_addr.h"
+#endif
 //#include "qosa_datacall.h"
 #include "qosa_sockets.h"
 #include "qcm_proj_config.h"
@@ -62,6 +65,7 @@ typedef enum
     QCM_TCP_NODELAY_OPT = 9,    /*!< Enables/Disables Nagle's algorithm to reduce latency. */
     QCM_SOCK_ERROR_OPT = 10,    /*!< Gets the pending error status of the socket. */
     QCM_SOCK_STATE_OPT = 11,    /*!< Gets the current state of the socket. */
+    QCM_SOCK_LOCAL_PORT_OPT = 12, /*!< Gets the local port number of the socket. */
 } qcm_socke_option_e;
 
 /**
@@ -77,8 +81,7 @@ typedef enum
     QCM_TCP_WINDOWS_SCALING_OPT = 5, /*!< Used to modify TCP Windows scale factor of system protocol stack */
     QCM_TCP_RETRY_TIME_OPT = 6,      /*!< Configure TCP retransmission interval time, must be configured together with QCM_TCP_MAX_BACKOFFS */
     QCM_TCP_RETRY_COUNT_OPT = 7,     /*!< Configure TCP retransmission count, must be configured together with QCM_TCP_RETRY_TIME_OPT */
-    QCM_TCP_DELAY_ACK_OPT
-        = 8, /*!< TCP protocol layer delayed sending, preventing TCP internal delay waiting for data packet sending, but still cannot completely avoid */
+    QCM_TCP_DELAY_ACK_OPT = 8, /*!< TCP protocol layer delayed sending, preventing TCP internal delay waiting for data packet sending, but still cannot completely avoid */
     QCM_TCP_TIMEWAIT_FAST_RELEASE_OPT = 9, /*!< Control underlying TCP close time wait state fast release action */
     QCM_TCP_RECV_WINDOWS_OPT = 10,         /*!< TCP protocol layer receive window size */
     QCM_TCP_SEND_WINDOWS_OPT = 11,         /*!< TCP protocol layer send window size */
@@ -122,7 +125,10 @@ typedef enum
     QCM_SOCK_BROKEN = -6,          /*!< */
     QCM_SOCK_INTERNAL_ERROR = -7,  /*!< Internal error */
     QCM_SOCK_TIMEROUT = -8,        /*!< Timeout error */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     QCM_SOCK_PDP_NO_ACTIVE = -9,   /*!< PDP not activated */
+#endif
+
 #ifdef CONFIG_QCM_VTLS_FUNC
     QCM_SOCK_SSL_INIT_ERROR = -9,  /*!< SSL initialization error */
     QCM_SOCK_SSL_CONN_ERROR = -10, /*!< SSL connection error */
@@ -151,7 +157,9 @@ typedef struct
 /** Same as AF_INET */
 #define QCM_AF_INET                   2
 /** Same as PF_INET */
-#define OSA_PF_INET                   QCM_AF_INET
+#define QCM_PF_INET                   QCM_AF_INET
+/** Legacy name retained for existing cellular callers. */
+#define OSA_PF_INET                   QCM_PF_INET
 /** Same as AF_INET6 */
 #define QCM_AF_INET6                  10
 /** Same as PF_INET6 */
@@ -176,14 +184,20 @@ typedef struct
 /** TCP windows maximum value */
 #define QCM_TCPIP_TCP_WINDOW_SIZE_MAX 100
 
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+#define QCM_TCPIP_SOCKET_CALL_BACK_ENABLE 0
+#else
 #define QCM_TCPIP_SOCKET_CALL_BACK_ENABLE 1
-
+#endif
 /** Socket callback function switch */
-#if defined(CONFIG_QOSA_ASR1903_PLATFORM_FUNC) || defined(CONFIG_QOSA_ASR160X_PLATFORM_FUNC) || defined(CONFIG_QOSA_ASR1805_PLATFORM_FUNC)
+#if defined(CONFIG_QOSA_ASR1903_PLATFORM_FUNC) || defined(CONFIG_QOSA_ASR160X_PLATFORM_FUNC) \
+    || defined(CONFIG_QOSA_ASR1805_PLATFORM_FUNC) || defined(CONFIG_QOSA_ASR1803_PLATFORM_FUNC)
 #define qcm_socket_with_call_back(family, type, protocol, qcm_socket_tcpack_callback) lwip_socket_with_callback(family, type, protocol, qcm_socket_tcpack_callback)
-#else /* CONFIG_QOSA_ASR1903_PLATFORM_FUNC || CONFIG_QOSA_ASR160X_PLATFORM_FUNC || CONFIG_QOSA_ASR1805_PLATFORM_FUNC */
+#elif (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+#define qcm_socket_with_call_back(family, type, protocol, qcm_socket_tcpack_callback) 
+#else /* CONFIG_QOSA_ASR1903_PLATFORM_FUNC || CONFIG_QOSA_ASR160X_PLATFORM_FUNC || CONFIG_QOSA_ASR1805_PLATFORM_FUNC || CONFIG_QOSA_ASR1803_PLATFORM_FUNC */
 #define qcm_socket_with_call_back(family, type, protocol, qcm_socket_tcpack_callback) lwip_socket_with_call_back(family, type, protocol, qcm_socket_tcpack_callback)
-#endif /* CONFIG_QOSA_ASR1903_PLATFORM_FUNC || CONFIG_QOSA_ASR160X_PLATFORM_FUNC || CONFIG_QOSA_ASR1805_PLATFORM_FUNC */
+#endif /* CONFIG_QOSA_ASR1903_PLATFORM_FUNC || CONFIG_QOSA_ASR160X_PLATFORM_FUNC || CONFIG_QOSA_ASR1805_PLATFORM_FUNC || CONFIG_QOSA_ASR1803_PLATFORM_FUNC */
 
 /** Event notification callback function interface */
 typedef void (*qcm_socket_event_cb)(int sock_hndl, int event, int code, void *user_argv);
@@ -222,8 +236,11 @@ typedef void (*qcm_socket_event_cb)(int sock_hndl, int event, int code, void *us
  *          - Returns corresponding socket handle
  *          - Returns negative value on failure, refer to qcm_sock_err_code for specific information
  */
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+int qcm_socket_create(int family, int type, int protocol, int local_port, qosa_bool_t block);
+#else
 int qcm_socket_create(qosa_uint8_t simid, qosa_uint8_t pdpcid, int family, int type, int protocol, int local_port, qosa_bool_t block);
-
+#endif
 /**
  * @brief This function is used to perform socket connection action, should be executed after successful DNS resolution
  *
@@ -552,5 +569,26 @@ const char *qcm_inet_ntop(int af, const void *src, char *dst, int size);
  *
  */
 int qcm_socket_get_last_close_event(int s);
+
+/**
+ * @brief Create a server (listen) socket bound to a specific IP address and port.
+ *
+ * Unlike qcm_socket_create() this function does NOT require an active PDP
+ * data call.  It is intended for server-side sockets (HTTP server, etc.)
+ * that need to bind to a LAN gateway IP or INADDR_ANY.
+ *
+ * The returned handle is a valid qcm_socket handle ?a use qcm_socket_listen(),
+ * qcm_socket_accept(), qcm_socket_read(), qcm_socket_send() and
+ * qcm_socket_close() with it.
+ *
+ * @param[in] family   Address family (QCM_AF_INET or QCM_AF_INET6)
+ * @param[in] bind_ip  Dotted-decimal IPv4 address to bind to.
+ *                     NULL or empty string ?�� INADDR_ANY.
+ * @param[in] port     Port number (host byte order), e.g. 80.
+ * @param[in] block    QOSA_TRUE for blocking, QOSA_FALSE for non-blocking.
+ *
+ * @return qcm_socket handle (>= 1) on success, negative error code on failure.
+ */
+int qcm_socket_create_server(int family, const char *bind_ip, int port, qosa_bool_t block);
 
 #endif /* __QOSA_SOCKET_H__ */

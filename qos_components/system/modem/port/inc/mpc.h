@@ -17,7 +17,7 @@
 #define __MPC__H__
 
 #include "qosa_def.h"
-
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #define MPC_RET_SUCCESS                             0x00
 #define MPC_RET_FAIL                                0x0f
 #define MPC_FREE_LATER(ev, p)                       (ev.d |= (0x01 << (((qosa_ptr)&ev.p - ((qosa_ptr)&ev + 4)) / sizeof(qosa_ptr))))
@@ -76,6 +76,13 @@ typedef enum
     MPC_EVENT_IMS_RING_IND,
     MPC_EVENT_IMS_DISCONNECT_IND,
     MPC_EVENT_IMS_CONN_ID_IND,
+    MPC_EVENT_NW_EDRX_DYN_PARM_IND,
+    MPC_EVENT_DATACALL_SECONDARY_PDP_STATUS_IND, /*!< Secondary PDP status change IND, used for UniRTOS layer status synchronization when secondary PDP is supported */
+    MPC_EVENT_NW_DETACH_IND,
+#ifdef CONFIG_QOSA_SIM_STK_FUNC
+    MPC_EVENT_SIM_PROACTIVE_CMD_IND,
+    MPC_EVENT_SIM_STK_PROACTIVE_END_IND, /*!< SIM proactive command session end (CMI_SIM_PROACTIVE_CMD_END_IND) */
+#endif
 
     MPC_EVENT_MAX,
 } mpc_ind_e;
@@ -199,4 +206,5 @@ void mpc_post_success_full(
  */
 void mpc_post_error(qosa_uint8_t simid, mpc_cb_t cb, qosa_ptr p1, qosa_ptr p2, qosa_ptr p3);
 
+#endif/ !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
 #endif

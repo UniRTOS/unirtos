@@ -26,7 +26,9 @@
 #include "qcm_proj_config.h"
 #include "qosa_log.h"
 #include "qosa_nvitem.h"
-
+#ifdef CONFIG_QOSA_OEM_RWR_FUNC
+#include "qosa_led_event.h"
+#endif /* CONFIG_QOSA_OEM_RWR_FUNC */
 /** Redefine the TAG of this file */
 #define QOS_LOG_TAG LOG_TAG_MQTT_API
 
@@ -99,7 +101,7 @@ qcm_mqtt_eercode_e qcm_mqtt_malloc_data(qcm_mqtt_data_t *data_ptr, qosa_uint32_t
     {
         return QCM_MQTT_RES_ERROR_PARAM_INVALID;
     }
-	
+
     data_ptr->data_len = data_len;
     data_ptr->data_ptr = qosa_malloc(data_ptr->data_len + 1);
     if (data_ptr->data_ptr == QOSA_NULL)
@@ -704,6 +706,9 @@ static void qcm_mqtt_client_remove_request_all(qcm_mqtt_client_t *client_ptr)
 static void qcm_mqtt_client_free(qcm_mqtt_client_t *client_ptr)
 {
     QLOGV("enter");
+#ifdef CONFIG_QOSA_OEM_RWR_FUNC
+    QOSA_LED_UPDATE_MQTT_STATUS(client_ptr->user_option.sim_id, client_ptr->client_id, 0);
+#endif /* CONFIG_QOSA_OEM_RWR_FUNC */
     qcm_mqtt_client_remove_request_all(client_ptr);
 
     while (qosa_q_cnt(&client_ptr->new_msg_pub))
@@ -1276,7 +1281,7 @@ static void qcm_mqtt_client_timeout_cb(void *argv)
     qcm_mqtt_client_t *client_ptr = (qcm_mqtt_client_t *)argv;
     qcm_mqtt_client_report_clientid(QCM_MQTT_CYCLIC_TIME_EVENT, client_ptr, QCM_MQTT_RES_OK);
 }
-
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
 /**
  * @brief Context: The PDP manager task needs to send a message to the TCP/IP APP task for processing by the APP task.
  */
@@ -1310,7 +1315,7 @@ exit:
     qosa_free(clientid_info_ptr);
     return;
 }
-
+#endif
 /**
  * @brief Check if the corresponding MQTT client is already in a protocol-connected state.
  */
@@ -1420,13 +1425,15 @@ exit:
 static void qcm_mqtt_client_open_handler(void *argv)
 {
     qcm_mqtt_eercode_e    result = QCM_MQTT_RES_OK;
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     qosa_datacall_errno_e datacall_state = QOSA_DATACALL_OK;
-    ;
+#endif
     qcm_mqtt_open_param_t  *open_param_ptr = (qcm_mqtt_open_param_t *)argv;
     qcm_mqtt_client_t      *client_ptr = QOSA_NULL;
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     qosa_datacall_ip_info_t info = {0};
     qosa_datacall_conn_t    conn = 0;
-
+#endif
     client_ptr = qcm_mqtt_client_get_ptr(open_param_ptr->client_id);
     if (client_ptr == QOSA_NULL)
     {
@@ -1441,6 +1448,7 @@ static void qcm_mqtt_client_open_handler(void *argv)
 
     qosa_memcpy(client_ptr->server_addr, open_param_ptr->addr, qosa_strlen(open_param_ptr->addr));
     client_ptr->server_port = open_param_ptr->port;
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     qosa_memset(&info, 0, sizeof(qosa_datacall_ip_info_t));
 
     conn = qosa_datacall_conn_new(client_ptr->user_option.sim_id, client_ptr->user_option.pdp_cid, QOSA_DATACALL_CONN_TCPIP);
@@ -1472,6 +1480,7 @@ static void qcm_mqtt_client_open_handler(void *argv)
         client_ptr->client_state = QCM_MQTT_STATE_DATACALL_ING;
     }
     else
+#endif
     {
         //PDP is activated, determine whether the address version entered by the user is the same as the address version obtained after the current PDP activation.
         int                 server_ip_info = 0;
@@ -1486,17 +1495,33 @@ static void qcm_mqtt_client_open_handler(void *argv)
         }
         else
         {
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
+            if (server_ip_info == QCM_AF_INET6)
+#else
             if ((server_ip_info == QCM_AF_INET6) && ((info.ip_type == QOSA_PDP_IPV6) || (info.ip_type == QOSA_PDP_IPV4V6)))
+#endif
             {
                 client_ptr->ai_family = QCM_AF_INET6;
                 inet_pton(QCM_AF_INET6, client_ptr->server_addr, &client_ptr->server_ip.addr.ipv6_addr);
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
+                client_ptr->server_ip.ip_vsn = QOSA_IP_V6;
+#else
                 client_ptr->server_ip.ip_vsn = QOSA_PDP_IPV6;
+#endif
             }
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
+            else if (server_ip_info == QCM_AF_INET)
+#else
             else if ((server_ip_info == QCM_AF_INET) && ((info.ip_type == QOSA_PDP_IPV4) || (info.ip_type == QOSA_PDP_IPV4V6)))
+#endif
             {
                 client_ptr->ai_family = QCM_AF_INET;
                 inet_pton(QCM_AF_INET, client_ptr->server_addr, &client_ptr->server_ip.addr.ipv4_addr);
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
+                client_ptr->server_ip.ip_vsn = QOSA_IP_V4;
+#else
                 client_ptr->server_ip.ip_vsn = QOSA_PDP_IPV4;
+#endif
             }
             else
             {
@@ -1517,7 +1542,7 @@ exit:
         qcm_mqtt_client_free(client_ptr);
     }
 }
-
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
 /**
  * @brief Process datacall activation status notification. This function handles the MQTT client's data call activation status response. Based on the incoming activation information, it determines
  *        Whether to perform DNS queries or set the client's IP information.
@@ -1617,7 +1642,7 @@ static void qcm_mqtt_client_pdp_deacted_handler(qcm_mqtt_client_t *client_ptr)
     qcm_mqtt_client_close_cause(client_ptr);
     qcm_mqtt_client_free(client_ptr);
 }
-
+#endif
 /**
  * @brief MQTT client DNS query result callback function. This static function serves as the callback entry point after the MQTT client DNS resolution is completed, responsible for handling the DNS query result.
  *
@@ -1688,14 +1713,15 @@ static void qcm_mqtt_client_dns_parse_handler(void *argv)
     callback_ptr->client_id = clientid_info_ptr->client_id;
 
     if (qosa_dns_asyn_getaddrinfo(
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
             client_ptr->user_option.sim_id,
             client_ptr->user_option.pdp_cid,
+#endif
             client_ptr->server_addr,
             &addrinfo_list,
             qcm_mqtt_client_dns_result_cb,
             (void *)callback_ptr
-        )
-        != QOSA_DNS_RESULT_OK)
+        )!= QOSA_DNS_RESULT_OK)
     {
         qosa_free(callback_ptr);
         result = QCM_MQTT_RES_ERROR_DNS; /*! Report ERROR, exit*/
@@ -1746,12 +1772,20 @@ static void qcm_mqtt_client_dns_resp_handler(void *argv)
         if (dns_ptr->info->ai_family == QCM_AF_INET)
         {
             inet_pton(QCM_AF_INET, dns_ptr->info->ip_addr, &client_ptr->server_ip.addr.ipv4_addr);
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+            client_ptr->server_ip.ip_vsn = QOSA_IP_V4;
+#else
             client_ptr->server_ip.ip_vsn = QOSA_PDP_IPV4;
+#endif
         }
         else
         {
             inet_pton(QCM_AF_INET6, dns_ptr->info->ip_addr, &client_ptr->server_ip.addr.ipv6_addr);
+#if (defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
+            client_ptr->server_ip.ip_vsn = QOSA_IP_V6;
+#else
             client_ptr->server_ip.ip_vsn = QOSA_PDP_IPV6;
+#endif
         }
         client_ptr->ai_family = dns_ptr->info->ai_family;
         QLOGV("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!ai_family=%d", dns_ptr->info->ai_family);
@@ -1893,8 +1927,10 @@ static void qcm_mqtt_client_socket_create_handler(void *argv)
     }
 
     sock_hd = qcm_socket_create(
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
         client_ptr->user_option.sim_id,
         client_ptr->user_option.pdp_cid,
+#endif
         client_ptr->ai_family,
         QCM_SOCK_STREAM,
         QCM_TCP_PROTOCOL,
@@ -1912,13 +1948,16 @@ static void qcm_mqtt_client_socket_create_handler(void *argv)
     //qcm_socket_create => socket => lwip_socket => netconn_new_with_proto_and_callback => netconn_alloc
     //In netconn_alloc, conn->last_close_event is set to CLOSE_EVENT_NORMAL, and here the array element g_tcpip_last_close_event corresponding to client_id is also initialized synchronously.
     g_mqtt_last_close_event[client_ptr->client_id] = 0;
-
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
 #ifdef CONFIG_OSA_COMP_MQTT_USE_NET_DOWN_EVENT
     event_mask
         = QCM_SOCK_CONNECT_EVENT | QCM_SOCK_READ_EVENT | QCM_SOCK_WRITE_EVENT | QCM_SOCK_CLOSE_EVENT | QCM_SOCK_SSL_HD_TIMEOUT_EVENT | QCM_SOCK_NET_DOWN_EVENT;
 #else  /* CONFIG_OSA_COMP_MQTT_USE_NET_DOWN_EVENT */
     event_mask = QCM_SOCK_CONNECT_EVENT | QCM_SOCK_READ_EVENT | QCM_SOCK_WRITE_EVENT | QCM_SOCK_CLOSE_EVENT | QCM_SOCK_SSL_HD_TIMEOUT_EVENT;
 #endif /* CONFIG_OSA_COMP_MQTT_USE_NET_DOWN_EVENT */
+#else
+    event_mask = QCM_SOCK_CONNECT_EVENT | QCM_SOCK_READ_EVENT | QCM_SOCK_WRITE_EVENT | QCM_SOCK_CLOSE_EVENT | QCM_SOCK_SSL_HD_TIMEOUT_EVENT;
+#endif
     qcm_socket_register_event(sock_hd, event_mask, qcm_mqtt_client_socket_evt_cb, (void *)client_ptr);
 
     socket_ret = qcm_socket_connect(sock_hd, &client_ptr->server_ip, client_ptr->server_port);
@@ -1996,6 +2035,9 @@ static qcm_mqtt_eercode_e qcm_mqtt_client_parse_incoming(qcm_mqtt_client_t *clie
                 if (connack_pkt.return_code == MQTT_CONNECTION_ACCEPTED)
                 {
                     client_ptr->client_state = QCM_MQTT_STATE_MQTT_CONNECTED;
+#ifdef CONFIG_QOSA_OEM_RWR_FUNC
+                    QOSA_LED_UPDATE_MQTT_STATUS(client_ptr->user_option.sim_id, client_ptr->client_id, 1);
+#endif /* CONFIG_QOSA_OEM_RWR_FUNC */
 #ifdef CONFIG_QCM_MQTT5_FUNC
                     if (connack_pkt.options != QOSA_NULL)
                     {
@@ -2088,7 +2130,7 @@ static qcm_mqtt_eercode_e qcm_mqtt_client_parse_incoming(qcm_mqtt_client_t *clie
 #ifdef CONFIG_QCM_MQTT5_FUNC
                 //Todo To be used
                 qosa_free(puback_pkt.options);
-#endif /* CONFIG_QCM_MQTT5_FUNC */                
+#endif /* CONFIG_QCM_MQTT5_FUNC */
                 qcm_mqtt_client_remove_request(client_ptr, MQTT_PUBLISH, puback_pkt.msg_id);
                 qcm_mqtt_client_response_commone(client_ptr, QCM_MQTT_CLIENT_PUBLISH_EVENT, QCM_MQTT_RES_OK, &send_resp);
             }
@@ -2772,11 +2814,13 @@ static void qcm_mqtt_client_socket_event_handler(void *argv)
     {
         QLOGV("QCM_SOCK_SENDENDACK_EVENT");
     }
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
     else if (soc_event->event_mask & QCM_SOCK_NET_DOWN_EVENT)
     {
         QLOGV("QCM_SOCK_NET_DOWN_EVENT");
         qcm_mqtt_client_pdp_deacted_handler(client_ptr);
     }
+#endif
     MQTT_FREE_PTR(soc_event);
 }
 
@@ -3508,12 +3552,12 @@ static void qcm_mqtt_task_process_handler(void *argv)
             }
             break;
 #endif
-
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
             case QCM_MQTT_DATACALL_RESP_EVENT: {
                 qcm_mqtt_client_datacall_resp_handler(event_info.argv);
             }
             break;
-
+#endif
             case QCM_MQTT_DNS_REQUEST_EVENT: {
                 qcm_mqtt_client_dns_parse_handler(event_info.argv);
             }
@@ -3733,8 +3777,10 @@ qcm_mqtt_eercode_e qcm_mqtt_client_default_config(qcm_mqtt_config_t *config_ptr)
     qosa_memset(config_ptr, 0, sizeof(qcm_mqtt_config_t));
 
     config_ptr->version = QCM_MQTT_DEFAULT_VERSION;
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
     config_ptr->pdp_cid = QCM_MQTT_DEFAULT_PDP_CID;
     config_ptr->sim_id = QCM_MQTT_DEFAULT_SIM_ID;
+#endif
     config_ptr->clean_session = QCM_MQTT_DEFAULT_CLEAN_SESSION;
     config_ptr->kalive_time = QCM_MQTT_DEFAULT_KALIVE_TIME;
     config_ptr->delivery_time = QCM_MQTT_DEFAULT_DELIVERY_TIME;
@@ -3828,8 +3874,10 @@ qcm_mqtt_eercode_e qcm_mqtt_client_init(qosa_uint8_t client_id, qcm_mqtt_config_
     else
     {
         client_ptr->user_option.version = config_ptr->version;
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))
         client_ptr->user_option.pdp_cid = config_ptr->pdp_cid;
         client_ptr->user_option.sim_id = config_ptr->sim_id;
+#endif
         client_ptr->user_option.clean_session = config_ptr->clean_session;
         client_ptr->user_option.kalive_time = config_ptr->kalive_time;
         client_ptr->user_option.delivery_time = config_ptr->delivery_time;
@@ -4580,6 +4628,7 @@ qcm_mqtt_eercode_e qcm_mqtt_client_read_subcribe_message(qosa_uint8_t client_id,
         return QCM_MQTT_RES_ERROR_STORE_FAIL;
     }
 
+    recv_pub->qos = new_msg_ptr->new_msg.header.bits.qos;
     recv_pub->msg_id = new_msg_ptr->new_msg.msg_id;
     recv_pub->topic.data_len = new_msg_ptr->new_msg.topic.data_len;
     recv_pub->topic.data_ptr = new_msg_ptr->new_msg.topic.data_ptr;
@@ -4592,6 +4641,58 @@ qcm_mqtt_eercode_e qcm_mqtt_client_read_subcribe_message(qosa_uint8_t client_id,
 
     qosa_q_delete(&client_ptr->new_msg_pub, &new_msg_ptr->link);
     qosa_free(new_msg_ptr);
+    qosa_mutex_unlock(g_mqtt_context.mutex);
+
+    return QCM_MQTT_RES_OK;
+}
+
+/**
+ * @brief Peek the topic of the received publish message with the specified store_id without consuming the message.
+ *
+ * @param[in] qosa_uint8_t client_id
+ *           - MQTT client handle.
+ * @param[in] qosa_uint8_t store_id
+ *           - Store ID of the cached publish message to be queried.
+ * @param[out] const char **topic
+ *           - Output the topic pointer of the cached publish message. The pointer belongs to MQTT internal cache and must not be freed by caller.
+ * @param[out] qosa_uint32_t *topic_len
+ *           - Output the topic length of the cached publish message.
+ *
+ * @return qcm_mqtt_eercode_e
+ *        - Returns QCM_MQTT_RES_OK for success.
+ *        - Returns QCM_MQTT_RES_ERROR_PARAM_IS_NULL if output parameters are NULL or the MQTT client does not exist.
+ *        - Returns QCM_MQTT_RES_ERROR_STORE_FAIL if the specified store_id is not found.
+ */
+qcm_mqtt_eercode_e qcm_mqtt_client_peek_subcribe_message(qosa_uint8_t client_id, qosa_uint8_t store_id, const char **topic, qosa_uint32_t *topic_len)
+{
+    qcm_mqtt_client_t      *client_ptr = QOSA_NULL;
+    qcm_mqtt_new_message_t *new_msg_ptr = QOSA_NULL;
+    qosa_uint8_t            find_store = store_id;
+    qcm_mqtt_check_and_create_task();
+
+    if (topic == QOSA_NULL || topic_len == QOSA_NULL)
+    {
+        return QCM_MQTT_RES_ERROR_PARAM_IS_NULL;
+    }
+
+    client_ptr = (qcm_mqtt_client_t *)qcm_mqtt_client_get_ptr(client_id);
+    if (client_ptr == QOSA_NULL)
+    {
+        return QCM_MQTT_RES_ERROR_PARAM_IS_NULL;
+    }
+
+    qosa_mutex_lock(g_mqtt_context.mutex, QOSA_WAIT_FOREVER);
+
+    new_msg_ptr = qosa_q_linear_search(&client_ptr->new_msg_pub, qcm_mqtt_client_compare_store_id, (void *)&find_store);
+    if (new_msg_ptr == QOSA_NULL)
+    {
+        qosa_mutex_unlock(g_mqtt_context.mutex);
+        return QCM_MQTT_RES_ERROR_STORE_FAIL;
+    }
+
+    *topic = new_msg_ptr->new_msg.topic.data_ptr;
+    *topic_len = new_msg_ptr->new_msg.topic.data_len;
+
     qosa_mutex_unlock(g_mqtt_context.mutex);
 
     return QCM_MQTT_RES_OK;

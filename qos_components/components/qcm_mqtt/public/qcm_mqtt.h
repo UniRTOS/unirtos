@@ -163,7 +163,9 @@ typedef enum
     QCM_MQTT_RES_ERROR_STORE_FAIL,                          /*!< Indicates MQTT failed to get receive cache ID. */
     QCM_MQTT_RES_NOT_READ_DATA,                             /*!< Indicates MQTT cache data read failed. */
     QCM_MQTT_RES_ERROR_SUBCRIBE,                            /*!< Indicates MQTT topic subscription failed. */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC)) 
     QCM_MQTT_RES_ERROR_DATACALL,                            /*!< Datacall activation request failed. */
+#endif
     QCM_MQTT_RES_ERROR_SOCKET_CREATE,                       /*!< MQTT SOCKET creation failed. */
     QCM_MQTT_RES_ERROR_TCP_CONNECT,                         /*!< MQTT TCP connection failed. */
     QCM_MQTT_RES_ERROR_CONNECT_TIMEOUT,                     /*!< CONNECT packet no response from server within time. */
@@ -398,8 +400,10 @@ typedef struct
 typedef struct
 {
     qcm_mqtt_support_version_e    version;             /*!< MQTT client connection version number (QCM_MQTT_VERSION_V3/QCM_MQTT_VERSION_V4) */
+#if !(defined(CONFIG_QOSA_BK7238_PLATFORM_FUNC) ||defined(CONFIG_QOSA_BK7258_PLATFORM_FUNC) || defined(CONFIG_QOSA_ECR6600_PLATFORM_FUNC))   
     qosa_uint8_t                  pdp_cid;             /*!< MQTT client used PDP (bearer) number */
     qosa_uint8_t                  sim_id;              /*!< MQTT client used SIM card (0/1) */
+#endif
     qosa_uint32_t                 kalive_time;         /*!< MQTT client keep-alive interval configuration */
     qosa_uint32_t                 delivery_time;       /*!< MQTT client retransmission interval (valid when QOS is 1/2) */
     qosa_uint8_t                  delivery_cnt;        /*!< MQTT client retransmission count (valid when QOS is 1/2) */
@@ -486,6 +490,7 @@ typedef struct
 typedef struct
 {
     qosa_uint16_t   msg_id;                /*!< MQTT message id */
+    qosa_int8_t     qos;                   /*!< QoS level */
     qcm_mqtt_data_t topic;                 /*!< topic string */
     qcm_mqtt_data_t payload;               /*!< binary payload, length delimited */
 #ifdef CONFIG_QCM_MQTT5_FUNC
@@ -808,6 +813,18 @@ qosa_uint32_t qcm_mqtt_client_wait_read_cnt(qosa_uint8_t client_id);
  * @return qcm_mqtt_eercode_e Returns operation result error code
  */
 qcm_mqtt_eercode_e qcm_mqtt_client_read_subcribe_message(qosa_uint8_t client_id, qosa_uint8_t store_id, qcm_mqtt_recv_pub_t *recv_pub);
+
+/**
+ * @brief Peek the topic of the received publish message with the specified store_id without consuming the message.
+ *
+ * @param[in] qosa_uint8_t client_id
+ * @param[in] qosa_uint8_t store_id
+ * @param[out] const char **topic
+ * @param[out] qosa_uint32_t *topic_len
+ *
+ * @return qcm_mqtt_eercode_e
+ */
+qcm_mqtt_eercode_e qcm_mqtt_client_peek_subcribe_message(qosa_uint8_t client_id, qosa_uint8_t store_id, const char **topic, qosa_uint32_t *topic_len);
 
 /**
  * @brief Read cached data from the specified MQTT client

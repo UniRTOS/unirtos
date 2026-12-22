@@ -1,4 +1,4 @@
-﻿/*****************************************************************/ /**
+/*****************************************************************/ /**
 * @file qosa_iic.h
 * @brief I2C operation interface
 * @author bronson.zhan@quectel.com
@@ -36,8 +36,8 @@ typedef enum
     QOSA_IIC_SLOW_MODE = 1,       /*!< Slow mode (50K) */
     QOSA_IIC_STANDARD_MODE = 2,   /*!< Standard mode (100K) */
     QOSA_IIC_FAST_MODE = 3,       /*!< Fast mode (400K) */
-    QOSA_IIC_FAST_PLUS_MODE = 4,  /*!< Fast+ mode (1MHz) */
-    QOSA_IIC_HIGH_SPEED_MODE = 5, /*!< High speed mode (3.4M) */
+    QOSA_IIC_FAST_PLUS_MODE = 4,  /*!< Fast+ mode (1MHz), BK7258 not supported */
+    QOSA_IIC_HIGH_SPEED_MODE = 5, /*!< High speed mode (3.4M), BK7258 not supported */
 } qosa_i2c_mode_e;
 
 /**
@@ -48,8 +48,8 @@ typedef enum
 {
     QOSA_I2C_0 = 0, /*!< I2C channel 0 */
     QOSA_I2C_1,     /*!< I2C channel 1 */
-    QOSA_I2C_2,     /*!< I2C channel 2 */
-    QOSA_I2C_3,     /*!< I2C channel 3 */
+    QOSA_I2C_2,     /*!< I2C channel 2, BK7258 not supported */
+    QOSA_I2C_3,     /*!< I2C channel 3, BK7258 not supported */
 } qosa_i2c_channel_e;
 
 /**
@@ -69,6 +69,27 @@ typedef enum
     QOSA_I2C_WRITE_ERR,                               /*!< Write failed */
     QOSA_I2C_READ_ERR,                                /*!< Read failed */
 } qosa_i2c_error_e;
+
+/**
+ * @enum qosa_i2c_reg_addr_len_e
+ * @brief i2c register address length enum.
+ */
+typedef enum
+{
+    QOSA_I2C_REG_ADDR_LEN_1BYTE = 1, /*!< Register address length is 1 byte */
+    QOSA_I2C_REG_ADDR_LEN_2BYTE = 2, /*!< Register address length is 2 bytes */
+} qosa_i2c_reg_addr_len_e;
+
+/**
+ * @enum qosa_i2c_ioctl_cmd_e
+ * @brief i2c ioctl command enum.
+ */
+typedef enum
+{
+    QOSA_I2C_IOCTL_SET_REG_ADDR_LEN = 0, /*!< Set I2C register address length */
+} qosa_i2c_ioctl_cmd_e;
+
+
 
 /*===========================================================================
  * Function
@@ -100,6 +121,24 @@ qosa_i2c_error_e qosa_i2c_init(qosa_i2c_channel_e i2c_no, qosa_i2c_mode_e Mode);
  *          - other: Error code
  */
 qosa_i2c_error_e qosa_i2c_deinit(qosa_i2c_channel_e i2c_no);
+
+/**
+ * @brief I2C ioctl control
+ *
+ * @param[in] qosa_i2c_channel_e i2c_no
+ *          - I2C channel number selection
+ *
+ * @param[in] qosa_i2c_ioctl_cmd_e cmd
+ *          - I2C ioctl command
+ *
+ * @param[in/out] void *arg
+ *          - I2C ioctl command parameter
+ *
+ * @return qosa_i2c_error_e
+ *          - QOSA_I2C_SUCCESS: Success
+ *          - other: Error code
+ */
+qosa_i2c_error_e qosa_i2c_ioctl(qosa_i2c_channel_e i2c_no, qosa_i2c_ioctl_cmd_e cmd, void *arg);
 
 /**
  * @brief I2C master mode write data
