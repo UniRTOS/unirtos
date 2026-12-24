@@ -440,5 +440,5 @@
 #cmakedefine CONFIG_AGORA_RTC_AGENT
 #cmakedefine  CONFIG_QCM_LLM_PROXY
 
-#cmakedefine CONFIG_QCM_MONGOOS_LIB
+#cmakedefine CONFIG_QCM_MONGOOSE_LIB
 #endif /* _QCM_CONPONENTS_CONFIG_H_ */

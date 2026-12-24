@@ -133,8 +133,8 @@ if(CONFIG_QOSA_OPENCPU_FUNC)
 add_subdirectory_if_exist(qcm_app_init)
 endif()
 
-if(CONFIG_QCM_MONGOOS_LIB)
-    add_subdirectory_if_exist(mongoos-7.10)
+if(CONFIG_QCM_MONGOOSE_LIB)
+    add_subdirectory_if_exist(mongoose-7.10)
 endif()
 
 if(CONFIG_QCM_MIFI_FUNC)

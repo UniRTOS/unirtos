@@ -26,5 +26,5 @@ target_add_sources(${target} PRIVATE
  )
 
 target_link_libraries_if(CONFIG_QOSA_LINK_SYSTEM_LIBRARIES_FUNC THEN ${target} system_os)
-target_link_libraries_if(CONFIG_QCM_MONGOOS_LIB THEN ${target} mongoose-7.10)
+target_link_libraries_if(CONFIG_QCM_MONGOOSE_LIB THEN ${target} mongoose-7.10)
 
