@@ -397,4 +397,48 @@
  */
 #cmakedefine CONFIG_QCM_NETWORK_GET_CELL_FAIL_BACKFILL
 
+
+/******************************************************************************
+ *    Audio engine
+ ******************************************************************************/
+#cmakedefine CONFIG_AUDIO_ENGINE
+
+#ifdef CONFIG_AUDIO_ENGINE
+/* Plain #define (not #cmakedefine) so that legitimate 0 values are still emitted */
+#define CONFIG_AE_AUDIO_ADC_SAMP_RATE @CONFIG_AE_AUDIO_ADC_SAMP_RATE@
+#define CONFIG_AE_AUDIO_DAC_SAMP_RATE @CONFIG_AE_AUDIO_DAC_SAMP_RATE@
+#define CONFIG_AE_AUDIO_ENCODER_TYPE "@CONFIG_AE_AUDIO_ENCODER_TYPE@"
+#define CONFIG_AE_AUDIO_DECODER_TYPE "@CONFIG_AE_AUDIO_DECODER_TYPE@"
+#cmakedefine01 CONFIG_AE_ENABLE_PA_CNTRL
+#define CONFIG_AE_PA_CNTRL_GPIO @CONFIG_AE_PA_CNTRL_GPIO@
+#define CONFIG_AE_PA_ON_LEVEL @CONFIG_AE_PA_ON_LEVEL@
+#define CONFIG_AE_PA_ON_DELAY @CONFIG_AE_PA_ON_DELAY@
+#define CONFIG_AE_PA_OFF_DELAY @CONFIG_AE_PA_OFF_DELAY@
+#define CONFIG_AE_DEFAULT_DIG_GAIN @CONFIG_AE_DEFAULT_DIG_GAIN@
+#define CONFIG_AE_DEFAULT_ANA_GAIN @CONFIG_AE_DEFAULT_ANA_GAIN@
+#endif
+
+/******************************************************************************
+ *    Video engine
+ ******************************************************************************/
+#cmakedefine CONFIG_VIDEO_ENGINE
+
+#ifdef CONFIG_VIDEO_ENGINE
+/* Choice options are always emitted as 0/1 so they can be tested with #if */
+
+#define CONFIG_VIDEO_ENGINE_RESOLUTION_WIDTH @CONFIG_VIDEO_ENGINE_RESOLUTION_WIDTH@
+#define CONFIG_VIDEO_ENGINE_RESOLUTION_HEIGHT @CONFIG_VIDEO_ENGINE_RESOLUTION_HEIGHT@
+
+#cmakedefine01 CONFIG_VIDEO_ENGINE_USE_DVP_CAMERA
+#cmakedefine01 CONFIG_VIDEO_ENGINE_USE_UVC_CAMERA
+#cmakedefine01 CONFIG_VIDEO_ENGINE_JPEG_FORMAT
+#cmakedefine01 CONFIG_VIDEO_ENGINE_H264_FORMAT
+#endif
+
+#cmakedefine CONFIG_QCM_NET 
+
+#cmakedefine CONFIG_AGORA_RTC_AGENT
+#cmakedefine  CONFIG_QCM_LLM_PROXY
+
+#cmakedefine CONFIG_QCM_MONGOOS_LIB
 #endif /* _QCM_CONPONENTS_CONFIG_H_ */

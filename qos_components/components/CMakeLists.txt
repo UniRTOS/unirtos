@@ -181,6 +181,9 @@ if(CONFIG_VIDEO_ENGINE)
     add_subdirectory_if_exist(video_engine)
 endif()
 
+if(CONFIG_QCM_NET)
+    add_subdirectory_if_exist(qcm_net)
+endif()
 # Virtual function Make sure to put it at the end.
 add_subdirectory_if_exist(virt_func)
 
