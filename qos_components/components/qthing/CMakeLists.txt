@@ -8,16 +8,16 @@ if(CONFIG_QOSA_BK7258_PLATFORM_FUNC)
     target_include_directories(${target} PRIVATE ${SOURCE_SYS_OS_DIR})
     target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/port/inc)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/platform)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/platform/hal_os)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/platform/hal_driver)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/kernel)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/cloud)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/cloud/modbus)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/cloud/link)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/cloud/gateway)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/cloud/feature)
-    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/cloud/common)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/platform)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/platform/hal_os)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/platform/hal_driver)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/kernel)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/cloud)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/cloud/modbus)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/cloud/link)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/cloud/gateway)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/cloud/feature)
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/cloud/common)
     target_include_directories(${target} PRIVATE ${UNIRTOS_COMPONENTS_DIR}/include)
     target_include_directories(${target} PRIVATE ${arch_prj_dir}/ql_components/unirtos/generated)
 
@@ -56,29 +56,29 @@ if(CONFIG_QOSA_BK7258_PLATFORM_FUNC)
         FCM665D/port/src/ql_uart.c
         FCM665D/port/src/ql_wdg.c
         FCM665D/port/src/ql_wlan.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_prdtest.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_thread.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_system.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_socket.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_semaphore.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_ota.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_mutex.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_memory.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_log.c
-        FCM665D/sdk/fcm665d/platform/hal_os/qhal_file.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_gpio.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_timer.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_flash.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_ble_base.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_ble_client.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_ble_server.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_watchdog.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_wifi_ap.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_wifi_base.c
-        FCM665D/sdk/fcm665d/platform/hal_driver/qhal_wifi_station.c
+        FCM665D/sdk/platform/hal_os/qhal_prdtest.c
+        FCM665D/sdk/platform/hal_os/qhal_thread.c
+        FCM665D/sdk/platform/hal_os/qhal_system.c
+        FCM665D/sdk/platform/hal_os/qhal_socket.c
+        FCM665D/sdk/platform/hal_os/qhal_semaphore.c
+        FCM665D/sdk/platform/hal_os/qhal_ota.c
+        FCM665D/sdk/platform/hal_os/qhal_mutex.c
+        FCM665D/sdk/platform/hal_os/qhal_memory.c
+        FCM665D/sdk/platform/hal_os/qhal_log.c
+        FCM665D/sdk/platform/hal_os/qhal_file.c
+        FCM665D/sdk/platform/hal_driver/qhal_gpio.c
+        FCM665D/sdk/platform/hal_driver/qhal_timer.c
+        FCM665D/sdk/platform/hal_driver/qhal_flash.c
+        FCM665D/sdk/platform/hal_driver/qhal_ble_base.c
+        FCM665D/sdk/platform/hal_driver/qhal_ble_client.c
+        FCM665D/sdk/platform/hal_driver/qhal_ble_server.c
+        FCM665D/sdk/platform/hal_driver/qhal_watchdog.c
+        FCM665D/sdk/platform/hal_driver/qhal_wifi_ap.c
+        FCM665D/sdk/platform/hal_driver/qhal_wifi_base.c
+        FCM665D/sdk/platform/hal_driver/qhal_wifi_station.c
     )
         
-    add_components_libraries(${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/fcm665d/libs/libqthsdk.a)
+    add_components_libraries(${CMAKE_CURRENT_SOURCE_DIR}/FCM665D/sdk/libs/libqthsdk.a)
 
     target_link_libraries_if(CONFIG_QOSA_LINK_SYSTEM_LIBRARIES_FUNC THEN ${target} system_os)
 endif()
