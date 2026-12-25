@@ -186,6 +186,11 @@ endif()
 if(CONFIG_QCM_NET)
     add_subdirectory_if_exist(qcm_net)
 endif()
+
+if(CONFIG_QTHING_SDK)
+    add_subdirectory_if_exist(qthing)
+endif()
+
 # Virtual function Make sure to put it at the end.
 add_subdirectory_if_exist(virt_func)
 

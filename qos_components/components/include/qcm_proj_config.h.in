@@ -443,4 +443,6 @@
 
 #cmakedefine CONFIG_QCM_MONGOOSE_LIB
 
+#cmakedefine CONFIG_QTHING_SDK
+
 #endif /* _QCM_CONPONENTS_CONFIG_H_ */

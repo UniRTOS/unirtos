@@ -1,0 +1,25 @@
+{
+"PW":"BK7258_OC",
+"OC":"FCM655D",
+"CODE":[{
+	"repository": "../qthsdk-platform/qthsdk-platform-wifi-bk7258",
+	"url": "http://gitlab.quectel.com:8108/device-access/qthsdk/qthsdk-platform/qthsdk-platform-wifi-bk7258.git",
+	"commit_id": "be4acd4e646249c88fd067907c0c36d19db75b61"
+},{
+	"repository": "../qth-sdk-wifi-kernel",
+	"url": "http://gitlab.quectel.com:8108/device-access/qth-sdk/qth-sdk-wifi-kernel.git",
+	"commit_id": "0044c56f92bebe29150c7d8493bf0e3686a8430e"
+},{
+	"repository": "../qthsdk-kernel",
+	"url": "http://gitlab.quectel.com:8108/device-access/qthsdk/qthsdk-kernel.git",
+	"commit_id": "ad5638f88df97929b989fc27eb1c57a55f9632ea"
+},{
+	"repository": "../qthsdk-wifi-cloud",
+	"url": "http://gitlab.quectel.com:8108/device-access/qthsdk/qthsdk-wifi-cloud.git",
+	"commit_id": "a00a433d20c2097ea52f158ec40f440bd7a3577e"
+},{
+	"repository": "../qthsdk-app/qthsdk-app-wifi-oc",
+	"url": "http://gitlab.quectel.com:8108/device-access/qthsdk/qthsdk-app/qthsdk-app-wifi-oc.git",
+	"commit_id": "3b25e1831a05e81b5377b350df2aa99150e8d8cc"
+}]
+}

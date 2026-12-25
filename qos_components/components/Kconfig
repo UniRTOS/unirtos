@@ -460,6 +460,11 @@ config QCM_NET
     bool "wifi/modem net support"
     depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     default n
+
+config QTHING_SDK
+    bool "quec thing sdk support"
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
+    default n
     
 orsource "comp_config.Kconfig"
 endmenu

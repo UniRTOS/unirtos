@@ -1,0 +1,2 @@
+#define CONFIG_APP_DEMO_HEX_UART_PORT 1
+#define CONFIG_CLOUD_ENABLE_BLE_CONTROL 0  //AI项目不支持蓝牙进场配网后关闭广播

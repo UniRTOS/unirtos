@@ -1,0 +1,30 @@
+#ifndef __QTHSDK_H__
+#define __QTHSDK_H__
+
+#include "qth_cloud.h"
+#include "qth_dev.h"
+#include "qth_config.h"
+#include "qth_wifi.h"
+#include "qth_cmd.h"
+#include "qth_ntp.h"
+#include "qth_location.h"
+#include "qth_ota.h"
+#include "qth_subDev.h"
+#include "qth_errorCode.h"
+#include "quos_kernel.h"
+#include "quos_ansic.h"
+#include "quos_log.h"
+#include "quos_tools.h"
+#include "quos_ttlv.h"
+#include "quos_swTimer.h"
+#include "quos_memory.h"
+#include "qhal_system.h"
+#include "qhal_types.h"
+#include "qhal_wifi_base.h"
+#include "qhal_wifi_ap.h"
+#include "qhal_wifi_station.h"
+#include "qhal_memory.h"
+#include "qhal_thread.h"
+#include "qhal_gpio.h"
+
+#endif
