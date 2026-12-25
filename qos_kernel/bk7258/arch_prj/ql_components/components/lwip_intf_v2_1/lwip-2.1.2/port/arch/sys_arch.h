@@ -52,7 +52,11 @@ typedef struct _sys_arch_state_t
 } sys_arch_state_t;
 
 /* Message queue constants. */
-#define archMESG_QUEUE_LENGTH	( 64 )
+#ifdef CONFIG_QUEC_OS_SUPPORT
+#define archMESG_QUEUE_LENGTH	 120
+#else
+#define archMESG_QUEUE_LENGTH	 ( 64 )
+#endif
 
 #if CONFIG_FREERTOS
 sys_sem_t* sys_thread_sem_get(void);

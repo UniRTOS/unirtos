@@ -133,9 +133,7 @@ if(CONFIG_QOSA_OPENCPU_FUNC)
 add_subdirectory_if_exist(qcm_app_init)
 endif()
 
-if(CONFIG_QCM_MONGOOS_LIB)
-    add_subdirectory_if_exist(mongoos-7.10)
-endif()
+
 
 if(CONFIG_QCM_MIFI_FUNC)
     add_subdirectory_if_exist(mifi)
@@ -169,6 +167,10 @@ if(CONFIG_QCM_VNET_FUNC)
     add_subdirectory_if_exist(qcm_vnet)
 endif()
 
+if(CONFIG_QCM_MONGOOSE_LIB)
+    add_subdirectory_if_exist(mongoose-7.10)
+endif()
+
 if(CONFIG_AGORA_RTC_AGENT)
     add_subdirectory_if_exist(agora-rtc-agent)
 endif()
@@ -181,6 +183,9 @@ if(CONFIG_VIDEO_ENGINE)
     add_subdirectory_if_exist(video_engine)
 endif()
 
+if(CONFIG_QCM_NET)
+    add_subdirectory_if_exist(qcm_net)
+endif()
 # Virtual function Make sure to put it at the end.
 add_subdirectory_if_exist(virt_func)
 

@@ -289,13 +289,7 @@ config QCM_GNSS_FUNC
     select QCM_NTP_FUNC
     default n
 
-config QCM_MONGOOS_LIB
-    bool "mongoos library support"
-    default n
 
-config QCM_LLM_PROXY
-    bool "llm proxy support"
-    default n
 
 config QCM_GNSS_CC1161_UART_PORT
     int "CC1161 GNSS UART port number"
@@ -435,19 +429,38 @@ config QCM_VNET_SPINET_FUNC
     select QOSA_NETDEV_CORE_FUNC
     default n
 
+config QCM_MONGOOSE_LIB
+    bool "mongoos library support"
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
+    default y
+
+config QCM_LLM_PROXY
+    bool "llm proxy support"
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
+    select QCM_MONGOOSE_LIB    
+    default n
+    
 config AGORA_RTC_AGENT
     bool "agora rtc agent support"
-    select QCM_MONGOOS_LIB
+    select QCM_MONGOOSE_LIB
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     default n
 
 config AUDIO_ENGINE
     bool "audio engine support"
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     default n
 
 config VIDEO_ENGINE
     bool "video engine support"
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
     default n
 
+config QCM_NET
+    bool "wifi/modem net support"
+    depends on (QOSA_BK7258_PLATFORM_FUNC || QOSA_BK7238_PLATFORM_FUNC || QOSA_ECR6600_PLATFORM_FUNC)
+    default n
+    
 orsource "comp_config.Kconfig"
 endmenu
 

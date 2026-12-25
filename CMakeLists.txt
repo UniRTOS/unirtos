@@ -746,8 +746,8 @@ endif()
 if(CONFIG_QCM_UTILS_XMODEM_FUNC)
     include_directories(${UNIRTOS_COMPONENTS_DIR}/utils/xmodem/public)
 endif()
-if(CONFIG_QCM_MONGOOS_LIB)
-    include_directories(${UNIRTOS_COMPONENTS_DIR}/mongoos-7.10/public)
+if(CONFIG_QCM_MONGOOSE_LIB)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/mongoose-7.10/public)
 endif()
 
 if(CONFIG_QCM_LLM_PROXY)
@@ -766,6 +766,9 @@ if(CONFIG_VIDEO_ENGINE)
     include_directories(${UNIRTOS_COMPONENTS_DIR}/video_engine/public)
 endif()
 
+if(CONFIG_QCM_NET)
+    include_directories(${UNIRTOS_COMPONENTS_DIR}/qcm_net/public)
+endif()
 include(cmake/build_config_summary.cmake)
 
 #Link the components.a library
