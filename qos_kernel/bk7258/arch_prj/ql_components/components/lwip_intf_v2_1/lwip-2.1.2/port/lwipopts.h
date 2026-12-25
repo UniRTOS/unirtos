@@ -129,8 +129,8 @@
 /* Disable lwIP asserts */
 #define LWIP_NOASSERT			        1
 
-#define LWIP_DEBUG                      0
-#define LWIP_DEBUG_TRACE                0
+#define LWIP_DEBUG                      1
+#define LWIP_DEBUG_TRACE                1
 #define SOCKETS_DEBUG                   LWIP_DBG_OFF
 #define IP_DEBUG                        LWIP_DBG_OFF
 #define ETHARP_DEBUG                    LWIP_DBG_OFF
@@ -311,9 +311,11 @@ u32_t beken_random(void);
  * for incoming packets.
  * (only needed if you use tcpip.c)
  */
-
-#define MEMP_NUM_TCPIP_MSG_INPKT        32   //default 16
-
+#ifdef CONFIG_QUEC_OS_SUPPORT
+#define MEMP_NUM_TCPIP_MSG_INPKT       120
+#else
+#define MEMP_NUM_TCPIP_MSG_INPKT       32   //default 16
+#endif
 /**
  * MEMP_NUM_SYS_TIMEOUT: the number of simulateously active timeouts.
  * (requires NO_SYS==0)

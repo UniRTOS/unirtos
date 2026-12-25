@@ -150,7 +150,8 @@ static void bk_modem_uart_send(BUS_MSG_T *msg)
 
     BK_MODEM_LOGI("bk_modem_uart_send len %d\r\n",msg->len);
 
-    if (msg->arg == AT_CMD_MODE)
+    /* "+++" is the escape sequence to leave data mode and must not be followed by '\n' */
+    if ((msg->arg == AT_CMD_MODE) && !((len == 3) && (os_memcmp(data, "+++", 3) == 0)))
     {
         bk_uart_write_bytes(BK_MODEM_UART_ID, "\n", 1);
     }
@@ -366,6 +367,7 @@ static void bk_modem_uart_tx_thread_main(void *args)
                 case MSG_MODEM_UART_NIC_TX:
                 {
                     bk_modem_uart_nic_send(&msg);
+                    BK_LOGI(NULL,"%s[%d]\n", __func__,__LINE__);
                     break;
                 }
                 
